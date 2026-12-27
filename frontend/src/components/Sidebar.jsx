@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { MessageSquare, CircleDashed, Users, LogOut, Wifi, WifiOff } from 'lucide-react';
+import { MessageSquare, CircleDashed, Users, LogOut, Wifi, WifiOff, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
+import { useTheme } from '../context/ThemeContext';
 import Avatar from './Avatar';
 import ProfilePanel from './ProfilePanel';
 
@@ -21,34 +22,35 @@ const Sidebar = ({
 }) => {
   const { user, logout } = useAuth();
   const { connected } = useSocket();
+  const { isDark, toggleTheme } = useTheme();
   const [showProfile, setShowProfile] = useState(false);
 
   if (showProfile) {
     return (
-      <aside className="flex flex-col h-full w-full bg-[#0b1929] border-r border-[#252d3e]">
+      <aside className="flex flex-col h-full w-full bg-theme-surface border-r border-theme-border">
         <ProfilePanel onClose={() => setShowProfile(false)} onToast={onToast} />
       </aside>
     );
   }
 
   return (
-    <aside className="flex flex-col h-full w-full bg-[#0b1929] border-r border-[#252d3e]">
+    <aside className="flex flex-col h-full w-full bg-theme-surface border-r border-theme-border">
       {/* Top User Header */}
-      <header className="h-[64px] pt-safe px-3.5 sm:px-4 bg-[#091522] border-b border-[#252d3e] flex items-center justify-between gap-2 shrink-0">
+      <header className="h-[64px] pt-safe px-3.5 sm:px-4 bg-theme-header border-b border-theme-border flex items-center justify-between gap-2 shrink-0">
         <button
           type="button"
           onClick={() => setShowProfile(true)}
-          className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl p-1 -ml-1 hover:bg-[#3a3f50]/45 transition"
+          className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl p-1 -ml-1 hover:bg-theme-hover/45 transition"
           title="View profile"
           aria-label="Open profile details"
         >
           <Avatar user={user} size="md" online={connected} />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#f1f5f9] truncate">{user?.name}</p>
-            <p className="text-[11px] text-[#c1a4d1] flex items-center gap-1 truncate">
+            <p className="text-sm font-semibold text-theme-text truncate">{user?.name}</p>
+            <p className="text-[11px] text-theme-muted flex items-center gap-1 truncate">
               {connected ? (
                 <>
-                  <Wifi className="w-3 h-3 text-[#e4acfb] shrink-0" />
+                  <Wifi className="w-3 h-3 text-theme-accent shrink-0" />
                   <span className="truncate">@{user?.username}</span>
                 </>
               ) : (
@@ -61,20 +63,31 @@ const Sidebar = ({
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={logout}
-          className="p-2.5 rounded-full text-[#c1a4d1] hover:text-[#f43f5e] hover:bg-[#f43f5e]/15 transition shrink-0"
-          title="Sign out"
-          aria-label="Sign out"
-        >
-          <LogOut className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="p-2.5 rounded-full text-theme-muted hover:text-theme-accent hover:bg-theme-hover/50 transition"
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="p-2.5 rounded-full text-theme-muted hover:text-theme-danger hover:bg-theme-danger/15 transition"
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
       </header>
 
       {/* Navigation Tabs: Chats | Status | People */}
       <nav
-        className="grid grid-cols-3 border-b border-[#252d3e] bg-[#091522]/75 shrink-0"
+        className="grid grid-cols-3 border-b border-theme-border bg-theme-header/75 shrink-0"
         aria-label="Main sections"
       >
         {TABS.map((tab) => {
@@ -87,19 +100,19 @@ const Sidebar = ({
               onClick={() => onTabChange(tab.id)}
               className={`relative py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition ${
                 active
-                  ? 'border-[#0e6ddd] text-[#e4acfb] bg-[#0e6ddd]/15'
-                  : 'border-transparent text-[#c1a4d1] hover:text-[#f1f5f9] hover:bg-[#3a3f50]/30'
+                  ? 'border-theme-primary text-theme-accent bg-theme-primary/15'
+                  : 'border-transparent text-theme-muted hover:text-theme-text hover:bg-theme-hover/30'
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.id === 'chats' && totalUnread > 0 && (
-                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0e6ddd] text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-theme-primary text-white text-[10px] font-bold flex items-center justify-center">
                   {totalUnread > 99 ? '99+' : totalUnread}
                 </span>
               )}
               {tab.id === 'status' && hasUnviewedStatus && (
-                <span className="w-2 h-2 rounded-full bg-[#e4acfb]" />
+                <span className="w-2 h-2 rounded-full bg-theme-accent" />
               )}
             </button>
           );

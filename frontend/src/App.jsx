@@ -4,6 +4,7 @@ import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { CallProvider } from './context/CallContext';
+import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import CallModal from './components/CallModal';
 import SignIn from './pages/SignIn';
@@ -18,10 +19,10 @@ const ToastContainer = ({ toasts, onDismiss }) => {
       {toasts.map((t) => {
         const styles =
           t.type === 'error'
-            ? 'bg-[#f43f5e] text-white border border-white/10'
+            ? 'bg-theme-danger text-white border border-white/10'
             : t.type === 'success'
-            ? 'bg-[#0e6ddd] text-white border border-[#e4acfb]/30'
-            : 'bg-[#3a3f50] text-[#f1f5f9] border border-[#8c648c]/40';
+            ? 'bg-theme-primary text-white border border-theme-accent/30'
+            : 'bg-theme-surface text-theme-text border border-theme-borderStrong shadow-xl';
 
         const Icon =
           t.type === 'error'
@@ -90,13 +91,15 @@ const AppShell = () => {
 };
 
 const App = () => (
-  <BrowserRouter>
-    <AuthProvider>
-      <SocketProvider>
-        <AppShell />
-      </SocketProvider>
-    </AuthProvider>
-  </BrowserRouter>
+  <ThemeProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <SocketProvider>
+          <AppShell />
+        </SocketProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  </ThemeProvider>
 );
 
 export default App;

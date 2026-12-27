@@ -36,7 +36,7 @@ const Avatar = ({ user, size = 'md', online = false, ringClass = '', className =
       </div>
       {online && (
         <span
-          className="absolute bottom-0 right-0 block w-3 h-3 rounded-full bg-[#22c55e] border-2 border-[#091522]"
+          className="absolute bottom-0 right-0 block w-3 h-3 rounded-full bg-[#22c55e] border-2 border-theme-header"
           title="Online"
         />
       )}

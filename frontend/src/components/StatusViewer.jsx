@@ -104,7 +104,7 @@ const StatusViewer = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#04111e] flex flex-col select-none"
+      className="fixed inset-0 z-50 bg-theme-canvas flex flex-col select-none"
       role="dialog"
       aria-modal="true"
     >
@@ -113,7 +113,7 @@ const StatusViewer = ({
         {statuses.map((s, i) => (
           <div key={s._id} className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden">
             <div
-              className="h-full bg-[#e4acfb] transition-all duration-75"
+              className="h-full bg-theme-accent transition-all duration-75"
               style={{
                 width: i < index ? '100%' : i === index ? `${progress}%` : '0%',
               }}
@@ -223,7 +223,7 @@ const StatusViewer = ({
       </div>
 
       {/* Caption & owner viewers bar */}
-      <div className="bg-[#091522]/90 border-t border-[#252d3e] px-4 py-3 pb-safe text-white flex flex-col items-center gap-2">
+      <div className="bg-theme-header/90 border-t border-theme-border px-4 py-3 pb-safe text-white flex flex-col items-center gap-2">
         {current.type !== 'text' && current.text && (
           <p className="text-sm text-white/95 max-w-xl text-center">{current.text}</p>
         )}
@@ -232,7 +232,7 @@ const StatusViewer = ({
           <button
             type="button"
             onClick={() => setShowViewers((v) => !v)}
-            className="flex items-center gap-1.5 text-xs text-white/80 hover:text-white px-3 py-1 rounded-full bg-white/10"
+            className="flex items-center gap-1.5 text-xs text-white/80 hover:text-theme-text px-3 py-1 rounded-full bg-white/10"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>

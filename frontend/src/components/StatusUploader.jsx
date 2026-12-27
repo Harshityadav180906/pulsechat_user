@@ -81,35 +81,35 @@ const StatusUploader = ({ onClose, onCreated, onToast }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#04111e]/85 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 bg-theme-canvas/85 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl overflow-hidden bg-[#0b1929] border border-[#3a3f50] shadow-2xl flex flex-col"
+        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl overflow-hidden bg-theme-surface border border-theme-borderStrong shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3.5 bg-[#091522] border-b border-[#252d3e] text-[#f1f5f9] flex items-center justify-between">
+        <div className="px-4 py-3.5 bg-theme-header border-b border-theme-border text-theme-text flex items-center justify-between">
           <h2 className="text-sm font-semibold">Create 24-hour Status</h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-full text-[#c1a4d1] hover:text-white hover:bg-[#3a3f50]/60 transition"
+            className="p-2 rounded-full text-theme-muted hover:text-theme-text hover:bg-theme-hover/60 transition"
             aria-label="Close uploader"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex border-b border-[#252d3e] bg-[#091522]/60">
+        <div className="flex border-b border-theme-border bg-theme-header/60">
           <button
             type="button"
             onClick={switchToText}
             className={`flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition ${
               mode === 'text'
-                ? 'border-[#0e6ddd] text-[#e4acfb] bg-[#0e6ddd]/15'
-                : 'border-transparent text-[#c1a4d1] hover:text-white'
+                ? 'border-theme-primary text-theme-accent bg-theme-primary/15'
+                : 'border-transparent text-theme-muted hover:text-theme-text'
             }`}
           >
             <Type className="w-4 h-4" />
@@ -120,8 +120,8 @@ const StatusUploader = ({ onClose, onCreated, onToast }) => {
             onClick={() => fileInputRef.current?.click()}
             className={`flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition ${
               mode === 'media'
-                ? 'border-[#0e6ddd] text-[#e4acfb] bg-[#0e6ddd]/15'
-                : 'border-transparent text-[#c1a4d1] hover:text-white'
+                ? 'border-theme-primary text-theme-accent bg-theme-primary/15'
+                : 'border-transparent text-theme-muted hover:text-theme-text'
             }`}
           >
             <ImageIcon className="w-4 h-4" />
@@ -157,7 +157,7 @@ const StatusUploader = ({ onClose, onCreated, onToast }) => {
                     type="button"
                     onClick={() => setBackgroundColor(color)}
                     className={`w-6 h-6 rounded-full border-2 transition ${
-                      backgroundColor === color ? 'border-[#e4acfb] scale-110' : 'border-white/40'
+                      backgroundColor === color ? 'border-theme-accent scale-110' : 'border-white/40'
                     }`}
                     style={{ backgroundColor: color }}
                     aria-label={`Select color ${color}`}
@@ -178,7 +178,7 @@ const StatusUploader = ({ onClose, onCreated, onToast }) => {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-[#c1a4d1] text-sm hover:text-white"
+                    className="text-theme-muted text-sm hover:text-theme-text"
                   >
                     Click to select a photo or video
                   </button>
@@ -190,19 +190,19 @@ const StatusUploader = ({ onClose, onCreated, onToast }) => {
                 onChange={(e) => setText(e.target.value)}
                 maxLength={300}
                 placeholder="Add a caption (optional)..."
-                className="px-4 py-2.5 bg-[#091522] text-[#f1f5f9] text-base sm:text-sm placeholder:text-[#c1a4d1]/60 focus:outline-none"
+                className="px-4 py-2.5 bg-theme-header text-theme-text text-base sm:text-sm placeholder:text-theme-muted/60 focus:outline-none"
               />
             </div>
           )}
 
-          <div className="px-4 py-3 pb-safe bg-[#091522] flex items-center justify-between gap-2 border-t border-[#252d3e]">
-            <span className="text-[11px] text-[#c1a4d1] truncate">
+          <div className="px-4 py-3 pb-safe bg-theme-header flex items-center justify-between gap-2 border-t border-theme-border">
+            <span className="text-[11px] text-theme-muted truncate">
               Mutual contacts · Expires in 24h
             </span>
             <button
               type="submit"
               disabled={submitting || (mode === 'text' ? !text.trim() : !mediaFile)}
-              className="px-4 py-2 rounded-full bg-[#0e6ddd] hover:bg-[#0b5cbd] text-white text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 shrink-0"
+              className="px-4 py-2 rounded-full bg-theme-primary hover:bg-theme-primaryHover text-white text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 shrink-0"
             >
               {submitting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -38,8 +38,8 @@ const StatusList = ({
     }
     if (status?.type === 'video' && status.mediaUrl) {
       return (
-        <div className="w-full h-full bg-[#3a3f50] flex items-center justify-center text-white">
-          <Film className="w-5 h-5 text-[#e4acfb]" />
+        <div className="w-full h-full bg-theme-hover flex items-center justify-center text-white">
+          <Film className="w-5 h-5 text-theme-accent" />
         </div>
       );
     }
@@ -47,9 +47,9 @@ const StatusList = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#0b1929] overflow-y-auto custom-scroll pb-safe">
+    <div className="flex flex-col h-full bg-theme-surface overflow-y-auto custom-scroll pb-safe">
       {/* My Status card */}
-      <div className="p-3 border-b border-[#252d3e]">
+      <div className="p-3 border-b border-theme-border">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -59,15 +59,15 @@ const StatusList = ({
           >
             <div
               className={`w-12 h-12 rounded-full p-0.5 ${
-                myStatuses.length > 0 ? 'ring-2 ring-[#e4acfb]' : 'ring-1 ring-[#3a3f50]'
+                myStatuses.length > 0 ? 'ring-2 ring-theme-accent' : 'ring-1 ring-theme-borderStrong'
               }`}
             >
-              <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-[#112236]">
+              <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-theme-input">
                 {latestMine ? renderThumbnail(latestMine, user) : <Avatar user={user} size="md" />}
               </div>
             </div>
             {myStatuses.length === 0 && (
-              <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#0e6ddd] text-white border-2 border-[#0b1929] flex items-center justify-center">
+              <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-theme-primary text-white border-2 border-theme-surface flex items-center justify-center">
                 <Plus className="w-3 h-3" />
               </span>
             )}
@@ -78,8 +78,8 @@ const StatusList = ({
             onClick={() => (myStatuses.length > 0 ? onViewMyStatus() : onOpenUploader())}
             className="flex-1 text-left min-w-0"
           >
-            <p className="text-sm font-medium text-[#f1f5f9]">My status</p>
-            <p className="text-xs text-[#c1a4d1] truncate">
+            <p className="text-sm font-medium text-theme-text">My status</p>
+            <p className="text-xs text-theme-muted truncate">
               {latestMine
                 ? `${myStatuses.length} update${myStatuses.length > 1 ? 's' : ''} · ${formatRelativeTime(latestMine.createdAt)}`
                 : 'Tap to add a 24-hour status update'}
@@ -89,7 +89,7 @@ const StatusList = ({
           <button
             type="button"
             onClick={onOpenUploader}
-            className="shrink-0 p-2.5 rounded-full bg-[#0e6ddd]/20 hover:bg-[#0e6ddd]/35 text-[#e4acfb] transition"
+            className="shrink-0 p-2.5 rounded-full bg-theme-primary/20 hover:bg-theme-primary/35 text-theme-accent transition"
             title="Post new status"
             aria-label="Post new status"
           >
@@ -100,29 +100,29 @@ const StatusList = ({
 
       {/* Contact statuses header */}
       <div className="px-4 py-2.5 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-[#c1a4d1]">
+        <span className="text-xs font-semibold uppercase tracking-wide text-theme-muted">
           Recent updates
         </span>
-        <span className="text-[11px] text-[#c1a4d1]/80 flex items-center gap-1" title={gateMessage}>
-          <Lock className="w-3 h-3 text-[#e4acfb]" />
+        <span className="text-[11px] text-theme-muted/80 flex items-center gap-1" title={gateMessage}>
+          <Lock className="w-3 h-3 text-theme-accent" />
           24h stories
         </span>
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-12 text-[#c1a4d1]">
-          <Loader2 className="w-6 h-6 animate-spin text-[#0e6ddd]" />
+        <div className="flex flex-col items-center justify-center py-12 text-theme-muted">
+          <Loader2 className="w-6 h-6 animate-spin text-theme-primary" />
         </div>
       ) : contactStatuses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 px-6 text-center text-[#c1a4d1]">
-          <CircleDashed className="w-10 h-10 opacity-40 mb-3 text-[#e4acfb]" />
-          <p className="text-sm font-medium text-[#f1f5f9]">No status updates yet</p>
-          <p className="text-xs mt-1 leading-relaxed text-[#c1a4d1]/85">
+        <div className="flex flex-col items-center justify-center py-12 px-6 text-center text-theme-muted">
+          <CircleDashed className="w-10 h-10 opacity-40 mb-3 text-theme-accent" />
+          <p className="text-sm font-medium text-theme-text">No status updates yet</p>
+          <p className="text-xs mt-1 leading-relaxed text-theme-muted/85">
             Statuses posted by people you mutually follow appear here and expire after 24 hours.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[#252d3e]/60">
+        <div className="divide-y divide-theme-border/60">
           {contactStatuses.map((group) => {
             const latest = group.statuses[group.statuses.length - 1];
             return (
@@ -130,20 +130,20 @@ const StatusList = ({
                 key={group.user._id}
                 type="button"
                 onClick={() => onViewContactStatus(group)}
-                className="w-full px-3.5 py-3 flex items-center gap-3 hover:bg-[#3a3f50]/30 transition text-left"
+                className="w-full px-3.5 py-3 flex items-center gap-3 hover:bg-theme-hover/30 transition text-left"
               >
                 <div
                   className={`w-12 h-12 rounded-full p-0.5 shrink-0 ${
-                    group.hasUnviewed ? 'ring-2 ring-[#e4acfb]' : 'ring-2 ring-[#3a3f50]'
+                    group.hasUnviewed ? 'ring-2 ring-theme-accent' : 'ring-2 ring-theme-borderStrong'
                   }`}
                 >
-                  <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-[#112236]">
+                  <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-theme-input">
                     {renderThumbnail(latest, group.user)}
                   </div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#f1f5f9] truncate">{group.user.name}</p>
-                  <p className="text-xs text-[#c1a4d1] mt-0.5 truncate">
+                  <p className="text-sm font-medium text-theme-text truncate">{group.user.name}</p>
+                  <p className="text-xs text-theme-muted mt-0.5 truncate">
                     {formatRelativeTime(group.latestAt)} · {group.statuses.length}{' '}
                     {group.statuses.length === 1 ? 'update' : 'updates'}
                   </p>
