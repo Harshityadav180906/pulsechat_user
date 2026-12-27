@@ -4,18 +4,32 @@ export default {
   theme: {
     extend: {
       colors: {
+        // User palette:
+        // #0e6ddd (electric blue), #e4acfb (lavender), #04111e (midnight navy),
+        // #8c648c (plum mauve), #c1a4d1 (lilac), #3a3f50 (slate charcoal)
+        brand: {
+          blue: '#0e6ddd',
+          blueHover: '#0b5cbd',
+          lavender: '#e4acfb',
+          navy: '#04111e',
+          surface: '#0b1929',
+          surfaceAlt: '#112236',
+          mauve: '#8c648c',
+          lilac: '#c1a4d1',
+          slate: '#3a3f50',
+        },
         wa: {
-          green: '#00a884',
-          greenDark: '#008069',
-          greenLight: '#d9fdd3',
-          teal: '#025144',
-          panel: '#f0f2f5',
-          chatBg: '#efeae2',
-          border: '#e9edef',
-          text: '#111b21',
-          muted: '#667781',
-          blue: '#53bdeb',
-          danger: '#ea0038',
+          green: '#0e6ddd',
+          greenDark: '#0b5cbd',
+          greenLight: '#0e6ddd',
+          teal: '#04111e',
+          panel: '#091522',
+          chatBg: '#04111e',
+          border: '#252d3e',
+          text: '#f1f5f9',
+          muted: '#c1a4d1',
+          blue: '#e4acfb',
+          danger: '#f43f5e',
         },
       },
       fontFamily: {

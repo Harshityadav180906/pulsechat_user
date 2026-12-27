@@ -18,10 +18,10 @@ const ToastContainer = ({ toasts, onDismiss }) => {
       {toasts.map((t) => {
         const styles =
           t.type === 'error'
-            ? 'bg-red-600 text-white'
+            ? 'bg-[#f43f5e] text-white border border-white/10'
             : t.type === 'success'
-            ? 'bg-wa-greenDark text-white'
-            : 'bg-[#1f2c34] text-white';
+            ? 'bg-[#0e6ddd] text-white border border-[#e4acfb]/30'
+            : 'bg-[#3a3f50] text-[#f1f5f9] border border-[#8c648c]/40';
 
         const Icon =
           t.type === 'error'

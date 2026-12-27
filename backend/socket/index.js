@@ -1,6 +1,7 @@
 import { verifyToken } from '../middleware/auth.js';
 import User from '../models/User.js';
 import Message from '../models/Message.js';
+import Group from '../models/Group.js';
 import {
   GATE_ERROR_MESSAGE,
   canUsersCommunicate,
@@ -23,6 +24,17 @@ export const isUserOnline = (userId) => {
 export const emitToUser = (io, userId, event, payload) => {
   if (!io || !userId) return;
   io.to(`user:${userId.toString()}`).emit(event, payload);
+};
+
+export const emitToUsers = (io, userIds, event, payload) => {
+  if (!io || !Array.isArray(userIds)) return;
+  const seen = new Set();
+  for (const id of userIds) {
+    const str = (id?._id || id)?.toString();
+    if (!str || seen.has(str)) continue;
+    seen.add(str);
+    io.to(`user:${str}`).emit(event, payload);
+  }
 };
 
 export const emitFollowUpdated = (io, actorId, targetId, payload) => {
@@ -190,6 +202,88 @@ export const registerSocketHandlers = (io) => {
       if (!isValidObjectId(to)) return;
       if (!(await canUsersCommunicate(userId, to))) return;
       emitToUser(io, to, 'typing:stop', { from: userId });
+    });
+
+    // =========================================================================
+    // GROUP MESSAGING EVENTS (strictly member-only on every event)
+    // =========================================================================
+    socket.on('group:message:send', async (data, ack) => {
+      try {
+        const { groupId, text } = data || {};
+        if (!isValidObjectId(groupId)) {
+          return ack?.({ ok: false, message: 'Invalid group ID.' });
+        }
+
+        const group = await Group.findById(groupId).select('members').lean();
+        if (!group) {
+          return ack?.({ ok: false, message: 'Group not found.' });
+        }
+
+        const isMember = group.members.some((m) => m.toString() === userId);
+        if (!isMember) {
+          socket.emit('error:forbidden', {
+            scope: 'group',
+            groupId,
+            message: 'Only members of this group can send messages.',
+          });
+          return ack?.({
+            ok: false,
+            code: 'GROUP_MEMBERS_ONLY',
+            message: 'Only members of this group can send messages.',
+          });
+        }
+
+        const trimmed = typeof text === 'string' ? text.trim() : '';
+        if (!trimmed) {
+          return ack?.({ ok: false, message: 'Message text cannot be empty.' });
+        }
+
+        const message = await Message.create({
+          sender: userId,
+          receiver: null,
+          group: groupId,
+          type: 'text',
+          text: trimmed,
+          status: 'sent',
+        });
+
+        await Group.updateOne({ _id: groupId }, { $set: { updatedAt: new Date() } });
+
+        const populated = await Message.findById(message._id)
+          .populate('sender', 'name username avatar')
+          .lean();
+
+        emitToUsers(io, group.members, 'group:message:new', populated);
+        ack?.({ ok: true, message: populated });
+      } catch (err) {
+        console.error('socket group:message:send error:', err);
+        ack?.({ ok: false, message: 'Failed to send group message.' });
+      }
+    });
+
+    socket.on('group:typing:start', async ({ groupId } = {}) => {
+      if (!isValidObjectId(groupId)) return;
+      const group = await Group.findById(groupId).select('members').lean();
+      if (!group) return;
+      if (!group.members.some((m) => m.toString() === userId)) return;
+      const others = group.members.filter((m) => m.toString() !== userId);
+      emitToUsers(io, others, 'group:typing:start', {
+        groupId,
+        from: userId,
+        name: socket.userProfile?.name || 'Someone',
+      });
+    });
+
+    socket.on('group:typing:stop', async ({ groupId } = {}) => {
+      if (!isValidObjectId(groupId)) return;
+      const group = await Group.findById(groupId).select('members').lean();
+      if (!group) return;
+      if (!group.members.some((m) => m.toString() === userId)) return;
+      const others = group.members.filter((m) => m.toString() !== userId);
+      emitToUsers(io, others, 'group:typing:stop', {
+        groupId,
+        from: userId,
+      });
     });
 
     // =========================================================================

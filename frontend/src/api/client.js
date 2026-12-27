@@ -56,4 +56,16 @@ export const statusAPI = {
   remove: (statusId) => api.delete(`/status/${statusId}`),
 };
 
+export const groupsAPI = {
+  list: () => api.get('/groups'),
+  create: (formData) => api.post('/groups', formData),
+  get: (groupId) => api.get(`/groups/${groupId}`),
+  update: (groupId, formData) => api.put(`/groups/${groupId}`, formData),
+  addMembers: (groupId, memberIds) => api.post(`/groups/${groupId}/members`, { memberIds }),
+  removeMember: (groupId, memberId) => api.delete(`/groups/${groupId}/members/${memberId}`),
+  messages: (groupId) => api.get(`/groups/${groupId}/messages`),
+  sendText: (groupId, text) => api.post(`/groups/${groupId}/messages`, { text }),
+  sendMedia: (groupId, formData) => api.post(`/groups/${groupId}/messages`, formData),
+};
+
 export default api;

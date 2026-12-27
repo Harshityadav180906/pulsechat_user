@@ -17,7 +17,7 @@ export const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
  *   3. Delete the remote asset by publicId/key in `deleteStoredFile`.
  */
 export const ensureUploadDirs = () => {
-  const subdirs = ['avatars', 'messages', 'statuses'];
+  const subdirs = ['avatars', 'messages', 'statuses', 'groups'];
   for (const dir of subdirs) {
     fs.mkdirSync(path.join(UPLOADS_ROOT, dir), { recursive: true });
   }

@@ -83,14 +83,14 @@ export const getInitials = (name = '') => {
 };
 
 const AVATAR_COLORS = [
-  '#008069',
-  '#027eb5',
-  '#5e35b1',
-  '#c2185b',
-  '#e65100',
-  '#2e7d32',
-  '#00838f',
-  '#455a64',
+  '#0e6ddd',
+  '#8c648c',
+  '#3a3f50',
+  '#6d4c9f',
+  '#2257a7',
+  '#7e5788',
+  '#284b63',
+  '#5b4b8a',
 ];
 
 export const getAvatarColor = (seed = '') => {

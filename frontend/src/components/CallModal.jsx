@@ -1,13 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  Phone,
-  PhoneOff,
-  Mic,
-  MicOff,
-  Video,
-  VideoOff,
-  Volume2,
-} from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, Volume2 } from 'lucide-react';
 import { useCall } from '../context/CallContext';
 import Avatar from './Avatar';
 import { formatDuration } from '../utils/format';
@@ -35,18 +27,12 @@ const CallModal = () => {
   const remoteAudioRef = useRef(null);
 
   useEffect(() => {
-    if (localVideoRef.current && localStream) {
-      localVideoRef.current.srcObject = localStream;
-    }
+    if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
   }, [localStream, callState]);
 
   useEffect(() => {
-    if (remoteVideoRef.current && remoteStream) {
-      remoteVideoRef.current.srcObject = remoteStream;
-    }
-    if (remoteAudioRef.current && remoteStream) {
-      remoteAudioRef.current.srcObject = remoteStream;
-    }
+    if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
+    if (remoteAudioRef.current && remoteStream) remoteAudioRef.current.srcObject = remoteStream;
   }, [remoteStream, callState]);
 
   if (callState === 'idle') return null;
@@ -57,17 +43,15 @@ const CallModal = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#04111e]/90 backdrop-blur-md sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      {/* Hidden audio element ensures voice call audio plays reliably */}
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
       {isIncoming ? (
-        /* Incoming Call Modal */
-        <div className="w-full max-w-sm rounded-2xl bg-[#111b21] text-white p-8 shadow-2xl border border-white/10 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-wa-green mb-6">
+        <div className="w-[92%] max-w-sm rounded-3xl bg-[#0b1929] text-[#f1f5f9] p-8 shadow-2xl border border-[#3a3f50] flex flex-col items-center text-center">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#e4acfb] mb-6">
             <Volume2 className="w-4 h-4 animate-pulse" />
             <span>Incoming {isVideo ? 'Video' : 'Voice'} Call</span>
           </div>
@@ -77,41 +61,27 @@ const CallModal = () => {
           </div>
 
           <h2 className="mt-6 text-xl font-semibold">{peer?.name || 'Unknown User'}</h2>
-          {peer?.username && <p className="text-sm text-white/60 mt-0.5">@{peer.username}</p>}
+          {peer?.username && <p className="text-sm text-[#c1a4d1] mt-0.5">@{peer.username}</p>}
 
-          <div className="mt-8 flex items-center justify-center gap-8">
-            <button
-              type="button"
-              onClick={declineCall}
-              className="flex flex-col items-center gap-2 group"
-            >
-              <span className="w-14 h-14 rounded-full bg-wa-danger hover:bg-red-600 flex items-center justify-center transition transform group-hover:scale-105 shadow-lg">
+          <div className="mt-8 flex items-center justify-center gap-10">
+            <button type="button" onClick={declineCall} className="flex flex-col items-center gap-2 group">
+              <span className="w-15 h-15 p-4 rounded-full bg-[#f43f5e] hover:bg-rose-600 flex items-center justify-center transition transform group-hover:scale-105 shadow-lg">
                 <PhoneOff className="w-6 h-6 text-white" />
               </span>
-              <span className="text-xs text-white/80">Decline</span>
+              <span className="text-xs text-[#c1a4d1]">Decline</span>
             </button>
 
-            <button
-              type="button"
-              onClick={acceptCall}
-              className="flex flex-col items-center gap-2 group"
-            >
-              <span className="w-14 h-14 rounded-full bg-wa-green hover:bg-emerald-500 flex items-center justify-center transition transform group-hover:scale-105 shadow-lg">
-                {isVideo ? (
-                  <Video className="w-6 h-6 text-white" />
-                ) : (
-                  <Phone className="w-6 h-6 text-white" />
-                )}
+            <button type="button" onClick={acceptCall} className="flex flex-col items-center gap-2 group">
+              <span className="w-15 h-15 p-4 rounded-full bg-[#0e6ddd] hover:bg-[#0b5cbd] flex items-center justify-center transition transform group-hover:scale-105 shadow-lg">
+                {isVideo ? <Video className="w-6 h-6 text-white" /> : <Phone className="w-6 h-6 text-white" />}
               </span>
-              <span className="text-xs text-white/80">Accept</span>
+              <span className="text-xs text-[#c1a4d1]">Accept</span>
             </button>
           </div>
         </div>
       ) : (
-        /* Active / Outgoing / Connecting Call Screen */
-        <div className="relative w-full max-w-4xl h-[82vh] max-h-[680px] rounded-2xl bg-[#0b141a] text-white overflow-hidden shadow-2xl border border-white/10 flex flex-col">
-          {/* Remote Media Area */}
-          <div className="relative flex-1 flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#16232b] to-[#0b141a]">
+        <div className="relative w-full h-[100dvh] sm:h-[82vh] sm:max-w-4xl sm:max-h-[680px] sm:rounded-3xl bg-[#04111e] text-[#f1f5f9] overflow-hidden shadow-2xl border-0 sm:border border-[#3a3f50] flex flex-col">
+          <div className="relative flex-1 flex items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,_#112236_0%,_#04111e_75%)]">
             {isVideo ? (
               <>
                 <video
@@ -126,31 +96,30 @@ const CallModal = () => {
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <Avatar user={peer} size="2xl" />
                     <p className="mt-4 text-lg font-semibold">{peer?.name}</p>
-                    <p className="text-sm text-white/60 mt-1">{statusLabel || 'Connecting...'}</p>
+                    <p className="text-sm text-[#c1a4d1] mt-1">{statusLabel || 'Connecting...'}</p>
                   </div>
                 )}
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center">
+              <div className="flex flex-col items-center justify-center px-6 text-center">
                 <div className={isActive ? '' : 'animate-ring-pulse rounded-full'}>
                   <Avatar user={peer} size="2xl" />
                 </div>
                 <h2 className="mt-6 text-2xl font-semibold">{peer?.name || 'Unknown User'}</h2>
-                {peer?.username && <p className="text-sm text-white/60 mt-1">@{peer.username}</p>}
-                <p className="mt-3 text-sm font-medium text-wa-green">
+                {peer?.username && <p className="text-sm text-[#c1a4d1] mt-1">@{peer.username}</p>}
+                <p className="mt-3 text-sm font-semibold text-[#e4acfb]">
                   {isActive ? formatDuration(duration) : statusLabel || 'Calling...'}
                 </p>
               </div>
             )}
 
-            {/* Top call header overlay for video */}
             {isVideo && (
-              <div className="absolute top-0 left-0 right-0 px-5 py-4 bg-gradient-to-b from-black/70 to-transparent flex items-center justify-between">
+              <div className="absolute top-0 left-0 right-0 pt-safe px-5 py-4 bg-gradient-to-b from-[#04111e]/85 to-transparent flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Avatar user={peer} size="sm" />
                   <div>
                     <p className="text-sm font-semibold">{peer?.name}</p>
-                    <p className="text-xs text-white/75">
+                    <p className="text-xs text-[#e4acfb]">
                       {isActive ? formatDuration(duration) : statusLabel || 'Calling...'}
                     </p>
                   </div>
@@ -158,9 +127,8 @@ const CallModal = () => {
               </div>
             )}
 
-            {/* Local Picture-in-Picture preview for video calls */}
             {isVideo && (
-              <div className="absolute bottom-4 right-4 w-36 h-48 sm:w-44 sm:h-32 rounded-xl overflow-hidden bg-black/80 border-2 border-white/20 shadow-xl">
+              <div className="absolute bottom-4 right-4 w-28 h-40 sm:w-44 sm:h-32 rounded-2xl overflow-hidden bg-[#0b1929] border-2 border-[#e4acfb]/40 shadow-xl">
                 <video
                   ref={localVideoRef}
                   autoPlay
@@ -171,7 +139,7 @@ const CallModal = () => {
                   }`}
                 />
                 {isCameraOff && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#1c2a33] text-white/70">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#3a3f50] text-[#c1a4d1]">
                     <VideoOff className="w-6 h-6" />
                     <span className="text-[11px] mt-1">Camera off</span>
                   </div>
@@ -180,15 +148,14 @@ const CallModal = () => {
             )}
           </div>
 
-          {/* Bottom Controls Bar */}
-          <div className="px-6 py-5 bg-[#111b21]/95 border-t border-white/10 flex items-center justify-center gap-5">
+          <div className="px-6 py-5 pb-safe bg-[#091522]/95 border-t border-[#252d3e] flex items-center justify-center gap-6">
             <button
               type="button"
               onClick={toggleMute}
-              className={`w-13 h-13 p-3.5 rounded-full transition flex items-center justify-center ${
+              className={`p-4 rounded-full transition flex items-center justify-center ${
                 isMuted
-                  ? 'bg-white text-[#111b21]'
-                  : 'bg-white/15 hover:bg-white/25 text-white'
+                  ? 'bg-[#e4acfb] text-[#04111e]'
+                  : 'bg-[#3a3f50] hover:bg-[#8c648c]/70 text-white'
               }`}
               title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
               aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
@@ -200,10 +167,10 @@ const CallModal = () => {
               <button
                 type="button"
                 onClick={toggleCamera}
-                className={`p-3.5 rounded-full transition flex items-center justify-center ${
+                className={`p-4 rounded-full transition flex items-center justify-center ${
                   isCameraOff
-                    ? 'bg-white text-[#111b21]'
-                    : 'bg-white/15 hover:bg-white/25 text-white'
+                    ? 'bg-[#e4acfb] text-[#04111e]'
+                    : 'bg-[#3a3f50] hover:bg-[#8c648c]/70 text-white'
                 }`}
                 title={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
                 aria-label={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
@@ -215,7 +182,7 @@ const CallModal = () => {
             <button
               type="button"
               onClick={endCall}
-              className="p-3.5 rounded-full bg-wa-danger hover:bg-red-600 text-white transition shadow-lg"
+              className="p-4 rounded-full bg-[#f43f5e] hover:bg-rose-600 text-white transition shadow-lg"
               title="End call"
               aria-label="End call"
             >

@@ -19,12 +19,10 @@ const SignIn = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
     if (!identifier.trim() || !password) {
       setError('Please enter your email (or username) and password.');
       return;
     }
-
     setSubmitting(true);
     try {
       await login(identifier.trim(), password);
@@ -37,53 +35,50 @@ const SignIn = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#eae6df] flex flex-col relative overflow-y-auto">
-      {/* Classic WhatsApp Web top green banner */}
-      <div className="h-52 w-full bg-wa-greenDark absolute top-0 left-0 right-0" />
+    <div className="min-h-[100dvh] w-full bg-[#04111e] flex flex-col relative overflow-y-auto custom-scroll">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(14,109,221,0.28)_0%,_transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(228,172,251,0.16)_0%,_transparent_50%)]" />
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 py-8 flex-1 flex flex-col">
-        {/* Brand header */}
-        <div className="flex items-center gap-3 text-white mb-8">
-          <div className="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center">
-            <MessageCircle className="w-6 h-6 text-white" />
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 py-6 sm:py-10 flex-1 flex flex-col">
+        <div className="flex items-center gap-3 text-[#f1f5f9] mb-6 sm:mb-8">
+          <div className="w-10 h-10 rounded-xl bg-[#0e6ddd] flex items-center justify-center shadow-lg">
+            <MessageCircle className="w-5 h-5 text-white" />
           </div>
-          <span className="text-lg font-semibold tracking-wide">PULSECHAT</span>
+          <span className="text-lg font-bold tracking-wide">PULSECHAT</span>
         </div>
 
-        {/* Auth Card */}
-        <div className="bg-white rounded-xl shadow-lg border border-black/5 overflow-hidden grid grid-cols-1 md:grid-cols-12 my-auto">
-          <div className="md:col-span-5 bg-[#f7f9fa] p-8 md:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-wa-border">
+        <div className="bg-[#0b1929]/95 backdrop-blur rounded-2xl shadow-2xl border border-[#3a3f50] overflow-hidden grid grid-cols-1 md:grid-cols-12 my-auto">
+          <div className="md:col-span-5 bg-[#091522] p-6 sm:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#252d3e]">
             <div>
-              <h1 className="text-2xl font-semibold text-wa-text">Welcome back</h1>
-              <p className="mt-3 text-sm text-wa-muted leading-relaxed">
-                Real-time messaging, photos, videos, 24-hour statuses, and encrypted peer-to-peer
-                voice &amp; video calls with people you mutually follow.
+              <h1 className="text-2xl font-semibold text-[#f1f5f9]">Welcome back</h1>
+              <p className="mt-3 text-sm text-[#c1a4d1] leading-relaxed">
+                Real-time 1-on-1 &amp; private group messaging, photos, videos, 24-hour statuses,
+                and peer-to-peer WebRTC voice &amp; video calls.
               </p>
             </div>
-            <div className="mt-8 space-y-3 text-xs text-wa-muted">
+            <div className="mt-6 sm:mt-8 space-y-3 text-xs text-[#c1a4d1]">
               <div className="flex items-center gap-2.5">
-                <span className="w-2 h-2 rounded-full bg-wa-green" />
-                <span>Mutual-follow privacy gate enforced on server &amp; socket</span>
+                <span className="w-2 h-2 rounded-full bg-[#e4acfb] shrink-0" />
+                <span>Mutual-follow privacy gate on server &amp; socket</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="w-2 h-2 rounded-full bg-wa-green" />
-                <span>Direct WebRTC voice &amp; video calling</span>
+                <span className="w-2 h-2 rounded-full bg-[#0e6ddd] shrink-0" />
+                <span>Private groups visible only to members</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="w-2 h-2 rounded-full bg-wa-green" />
+                <span className="w-2 h-2 rounded-full bg-[#8c648c] shrink-0" />
                 <span>Auto-expiring 24-hour status stories</span>
               </div>
             </div>
           </div>
 
-          <div className="md:col-span-7 p-8 md:p-10">
-            <h2 className="text-xl font-semibold text-wa-text">Sign In</h2>
-            <p className="text-sm text-wa-muted mt-1">Enter your account details to continue.</p>
+          <div className="md:col-span-7 p-6 sm:p-10">
+            <h2 className="text-xl font-semibold text-[#f1f5f9]">Sign In</h2>
+            <p className="text-sm text-[#c1a4d1] mt-1">Enter your account details to continue.</p>
 
             {error && (
               <div
                 role="alert"
-                className="mt-5 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700"
+                className="mt-5 px-4 py-3 rounded-xl bg-[#f43f5e]/15 border border-[#f43f5e]/40 text-sm text-[#fda4af]"
               >
                 {error}
               </div>
@@ -91,11 +86,11 @@ const SignIn = () => {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="identifier" className="block text-sm font-medium text-wa-text mb-1.5">
+                <label htmlFor="identifier" className="block text-sm font-medium text-[#f1f5f9] mb-1.5">
                   Email or Username
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-wa-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[#c1a4d1] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="identifier"
                     type="text"
@@ -103,17 +98,17 @@ const SignIn = () => {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="you@example.com or username"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 text-sm text-wa-text placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-wa-green/40 focus:border-wa-green transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#112236] border border-[#3a3f50] text-base sm:text-sm text-[#f1f5f9] placeholder:text-[#c1a4d1]/55 focus:outline-none focus:ring-2 focus:ring-[#0e6ddd]/50 focus:border-[#0e6ddd] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-wa-text mb-1.5">
+                <label htmlFor="password" className="block text-sm font-medium text-[#f1f5f9] mb-1.5">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-wa-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#c1a4d1] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -121,12 +116,12 @@ const SignIn = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-gray-300 text-sm text-wa-text placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-wa-green/40 focus:border-wa-green transition"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#112236] border border-[#3a3f50] text-base sm:text-sm text-[#f1f5f9] placeholder:text-[#c1a4d1]/55 focus:outline-none focus:ring-2 focus:ring-[#0e6ddd]/50 focus:border-[#0e6ddd] transition"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((p) => !p)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-wa-muted hover:text-wa-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#c1a4d1] hover:text-white"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -137,16 +132,16 @@ const SignIn = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 px-4 rounded-lg bg-wa-green hover:bg-wa-greenDark text-white font-medium text-sm transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-xl bg-[#0e6ddd] hover:bg-[#0b5cbd] text-white font-semibold text-sm transition disabled:opacity-60 flex items-center justify-center gap-2 shadow-lg"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {submitting ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
 
-            <p className="mt-6 text-sm text-center text-wa-muted">
+            <p className="mt-6 text-sm text-center text-[#c1a4d1]">
               Don&apos;t have an account?{' '}
-              <Link to="/signup" className="font-semibold text-wa-greenDark hover:underline">
+              <Link to="/signup" className="font-semibold text-[#e4acfb] hover:underline">
                 Create one
               </Link>
             </p>

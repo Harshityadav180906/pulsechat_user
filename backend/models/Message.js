@@ -11,7 +11,13 @@ const messageSchema = new mongoose.Schema(
     receiver: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      default: null,
+      index: true,
+    },
+    group: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Group',
+      default: null,
       index: true,
     },
     type: {
@@ -49,9 +55,10 @@ const messageSchema = new mongoose.Schema(
   }
 );
 
-// Fast lookup for 1-on-1 conversation history sorted chronologically
+// Fast lookup for 1-on-1 & group conversation history sorted chronologically
 messageSchema.index({ sender: 1, receiver: 1, createdAt: -1 });
 messageSchema.index({ receiver: 1, sender: 1, status: 1 });
+messageSchema.index({ group: 1, createdAt: -1 });
 
 const Message = mongoose.model('Message', messageSchema);
 export default Message;

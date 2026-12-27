@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { MessageCircle, Lock } from 'lucide-react';
-import { messagesAPI, statusAPI } from '../api/client';
+import { MessageCircle, Lock, Users } from 'lucide-react';
+import { messagesAPI, statusAPI, groupsAPI } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
 import Sidebar from '../components/Sidebar';
 import ChatList from '../components/ChatList';
 import ChatWindow from '../components/ChatWindow';
+import GroupChatWindow from '../components/GroupChatWindow';
+import CreateGroupModal from '../components/CreateGroupModal';
 import StatusList from '../components/StatusList';
 import StatusUploader from '../components/StatusUploader';
 import StatusViewer from '../components/StatusViewer';
@@ -21,12 +23,21 @@ const Home = ({ onToast }) => {
   const [conversations, setConversations] = useState([]);
   const [loadingConvs, setLoadingConvs] = useState(true);
 
+  // Direct chat state
   const [selectedPeer, setSelectedPeer] = useState(null);
   const [peerAllowed, setPeerAllowed] = useState(true);
   const [messages, setMessages] = useState([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
+  // Group chat state (strictly member-only)
+  const [groups, setGroups] = useState([]);
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [groupMessages, setGroupMessages] = useState([]);
+  const [loadingGroupMessages, setLoadingGroupMessages] = useState(false);
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
+
   const [typingMap, setTypingMap] = useState({});
+  const [groupTypingMap, setGroupTypingMap] = useState({});
   const [followVersion, setFollowVersion] = useState(0);
 
   // Status state
@@ -34,12 +45,18 @@ const Home = ({ onToast }) => {
   const [contactStatuses, setContactStatuses] = useState([]);
   const [loadingStatuses, setLoadingStatuses] = useState(false);
   const [showUploader, setShowUploader] = useState(false);
-  const [viewingStory, setViewingStory] = useState(null); // { owner, statuses, isMine }
+  const [viewingStory, setViewingStory] = useState(null);
 
   const selectedPeerRef = useRef(null);
+  const selectedGroupRef = useRef(null);
+
   useEffect(() => {
     selectedPeerRef.current = selectedPeer;
   }, [selectedPeer]);
+
+  useEffect(() => {
+    selectedGroupRef.current = selectedGroup;
+  }, [selectedGroup]);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -49,6 +66,15 @@ const Home = ({ onToast }) => {
       // ignore transient error
     } finally {
       setLoadingConvs(false);
+    }
+  }, []);
+
+  const loadGroups = useCallback(async () => {
+    try {
+      const { data } = await groupsAPI.list();
+      setGroups(data.groups || []);
+    } catch (_err) {
+      // ignore transient error
     }
   }, []);
 
@@ -65,15 +91,17 @@ const Home = ({ onToast }) => {
     }
   }, []);
 
-  // Initial data load
   useEffect(() => {
     loadConversations();
+    loadGroups();
     loadStatuses();
-  }, [loadConversations, loadStatuses]);
+  }, [loadConversations, loadGroups, loadStatuses]);
 
   const openChat = useCallback(
     async (peer) => {
       if (!peer?._id) return;
+      setSelectedGroup(null);
+      setGroupMessages([]);
       setSelectedPeer(peer);
       setActiveTab('chats');
       setLoadingMessages(true);
@@ -101,7 +129,35 @@ const Home = ({ onToast }) => {
     [onToast]
   );
 
-  // Merge a newly sent or received message into local state & conversation list
+  const openGroup = useCallback(
+    async (group) => {
+      if (!group?._id) return;
+      setSelectedPeer(null);
+      setMessages([]);
+      setSelectedGroup(group);
+      setActiveTab('chats');
+      setLoadingGroupMessages(true);
+
+      try {
+        const { data } = await groupsAPI.messages(group._id);
+        setSelectedGroup(data.group || group);
+        setGroupMessages(data.messages || []);
+      } catch (err) {
+        if (err.response?.status === 403) {
+          setSelectedGroup(null);
+          setGroupMessages([]);
+          loadGroups();
+          onToast?.('You are no longer a member of this group.', 'error');
+        } else {
+          onToast?.(err.response?.data?.message || 'Could not load group messages.', 'error');
+        }
+      } finally {
+        setLoadingGroupMessages(false);
+      }
+    },
+    [loadGroups, onToast]
+  );
+
   const ingestMessage = useCallback(
     (msg) => {
       const myId = user?._id;
@@ -109,9 +165,7 @@ const Home = ({ onToast }) => {
       const currentOpen = selectedPeerRef.current?._id === peerId;
 
       if (currentOpen) {
-        setMessages((prev) =>
-          prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]
-        );
+        setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
         if (msg.receiver === myId && socket) {
           socket.emit('message:read', { peerId });
         }
@@ -120,7 +174,6 @@ const Home = ({ onToast }) => {
       setConversations((prev) => {
         const idx = prev.findIndex((c) => c.peer._id === peerId);
         if (idx === -1) {
-          // New conversation — refresh from server to grab peer details
           loadConversations();
           return prev;
         }
@@ -141,12 +194,65 @@ const Home = ({ onToast }) => {
     [user?._id, socket, loadConversations]
   );
 
-  // Real-time Socket.io listeners for messages, read receipts, typing, follow gate & statuses
+  const ingestGroupMessage = useCallback(
+    (msg) => {
+      const gId = msg.group;
+      if (!gId) return;
+
+      if (selectedGroupRef.current?._id === gId) {
+        setGroupMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
+      }
+
+      setGroups((prev) => {
+        const idx = prev.findIndex((g) => g._id === gId);
+        if (idx === -1) {
+          loadGroups();
+          return prev;
+        }
+        const updated = { ...prev[idx], lastMessage: msg };
+        return [updated, ...prev.filter((_, i) => i !== idx)];
+      });
+    },
+    [loadGroups]
+  );
+
+  const handleGroupUpdatedLocal = useCallback((updatedGroup) => {
+    if (!updatedGroup?._id) return;
+    setGroups((prev) => {
+      const exists = prev.some((g) => g._id === updatedGroup._id);
+      if (!exists) return [updatedGroup, ...prev];
+      return prev.map((g) => (g._id === updatedGroup._id ? { ...g, ...updatedGroup } : g));
+    });
+    if (selectedGroupRef.current?._id === updatedGroup._id) {
+      setSelectedGroup((prev) => (prev ? { ...prev, ...updatedGroup } : updatedGroup));
+    }
+  }, []);
+
+  const handleGroupRemovedLocal = useCallback((groupId) => {
+    setGroups((prev) => prev.filter((g) => g._id !== groupId));
+    if (selectedGroupRef.current?._id === groupId) {
+      setSelectedGroup(null);
+      setGroupMessages([]);
+    }
+  }, []);
+
+  // Real-time Socket.io listeners
   useEffect(() => {
     if (!socket) return undefined;
 
-    const handleNewMessage = (msg) => {
-      ingestMessage(msg);
+    const handleNewMessage = (msg) => ingestMessage(msg);
+    const handleGroupMessage = (msg) => ingestGroupMessage(msg);
+
+    const handleGroupUpdated = ({ group }) => {
+      if (group) handleGroupUpdatedLocal(group);
+      else loadGroups();
+    };
+
+    const handleGroupRemoved = ({ groupId, reason }) => {
+      handleGroupRemovedLocal(groupId);
+      if (reason === 'removed') {
+        onToast?.('You were removed from the group.', 'info');
+      }
     };
 
     const handleRead = ({ by, messageIds, readAt }) => {
@@ -168,12 +274,23 @@ const Home = ({ onToast }) => {
     const handleTypingStart = ({ from }) => {
       setTypingMap((prev) => ({ ...prev, [from]: true }));
     };
-
     const handleTypingStop = ({ from }) => {
       setTypingMap((prev) => {
         if (!prev[from]) return prev;
         const next = { ...prev };
         delete next[from];
+        return next;
+      });
+    };
+
+    const handleGroupTypingStart = ({ groupId, name }) => {
+      setGroupTypingMap((prev) => ({ ...prev, [groupId]: `${name} is typing...` }));
+    };
+    const handleGroupTypingStop = ({ groupId }) => {
+      setGroupTypingMap((prev) => {
+        if (!prev[groupId]) return prev;
+        const next = { ...prev };
+        delete next[groupId];
         return next;
       });
     };
@@ -184,7 +301,6 @@ const Home = ({ onToast }) => {
       loadStatuses();
       refreshUser?.();
 
-      // Immediately enforce gate on currently open chat
       if (selectedPeerRef.current?._id === peerId) {
         const allowed = Boolean(relationship?.canCommunicate);
         setPeerAllowed(allowed);
@@ -195,18 +311,19 @@ const Home = ({ onToast }) => {
             delete next[peerId];
             return next;
           });
-          if (action === 'unfollow') {
-            onToast?.(gateMessage, 'info');
-          }
+          if (action === 'unfollow') onToast?.(gateMessage, 'info');
         } else {
-          // Mutual follow just completed — reload chat history
           openChat(selectedPeerRef.current);
         }
       }
 
-      // Immediately close story viewer if viewing the unfollowed user's status
       setViewingStory((current) => {
-        if (current && !current.isMine && current.owner?._id === peerId && !relationship?.canCommunicate) {
+        if (
+          current &&
+          !current.isMine &&
+          current.owner?._id === peerId &&
+          !relationship?.canCommunicate
+        ) {
           onToast?.('Status hidden because follow relationship ended.', 'info');
           return null;
         }
@@ -214,54 +331,71 @@ const Home = ({ onToast }) => {
       });
     };
 
-    const handleStatusUpdated = () => {
-      loadStatuses();
-    };
+    const handleStatusUpdated = () => loadStatuses();
 
     const handleForbidden = ({ peerId, message }) => {
-      if (selectedPeerRef.current?._id === peerId) {
-        setPeerAllowed(false);
-      }
+      if (selectedPeerRef.current?._id === peerId) setPeerAllowed(false);
       onToast?.(message || gateMessage, 'error');
     };
 
     socket.on('message:new', handleNewMessage);
+    socket.on('group:message:new', handleGroupMessage);
+    socket.on('group:updated', handleGroupUpdated);
+    socket.on('group:removed', handleGroupRemoved);
     socket.on('message:read', handleRead);
     socket.on('typing:start', handleTypingStart);
     socket.on('typing:stop', handleTypingStop);
+    socket.on('group:typing:start', handleGroupTypingStart);
+    socket.on('group:typing:stop', handleGroupTypingStop);
     socket.on('follow:updated', handleFollowUpdated);
     socket.on('status:updated', handleStatusUpdated);
     socket.on('error:forbidden', handleForbidden);
 
     return () => {
       socket.off('message:new', handleNewMessage);
+      socket.off('group:message:new', handleGroupMessage);
+      socket.off('group:updated', handleGroupUpdated);
+      socket.off('group:removed', handleGroupRemoved);
       socket.off('message:read', handleRead);
       socket.off('typing:start', handleTypingStart);
       socket.off('typing:stop', handleTypingStop);
+      socket.off('group:typing:start', handleGroupTypingStart);
+      socket.off('group:typing:stop', handleGroupTypingStop);
       socket.off('follow:updated', handleFollowUpdated);
       socket.off('status:updated', handleStatusUpdated);
       socket.off('error:forbidden', handleForbidden);
     };
-  }, [socket, ingestMessage, loadConversations, loadStatuses, openChat, gateMessage, onToast, refreshUser]);
-
-  const handleStartCall = (peer, type) => {
-    startCall(peer, type);
-  };
+  }, [
+    socket,
+    ingestMessage,
+    ingestGroupMessage,
+    handleGroupUpdatedLocal,
+    handleGroupRemovedLocal,
+    loadConversations,
+    loadGroups,
+    loadStatuses,
+    openChat,
+    gateMessage,
+    onToast,
+    refreshUser,
+  ]);
 
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
   const hasUnviewedStatus = contactStatuses.some((g) => g.hasUnviewed);
+  const mutualContacts = conversations.map((c) => c.peer);
+  const hasActivePane = Boolean(selectedPeer || selectedGroup);
 
   return (
-    <div className="h-screen w-screen bg-[#eae6df] flex items-center justify-center md:p-4 overflow-hidden relative">
-      {/* Classic WhatsApp Web top accent stripe */}
-      <div className="hidden md:block fixed top-0 left-0 right-0 h-32 bg-wa-greenDark z-0" />
+    <div className="h-[100dvh] w-screen bg-[#04111e] flex items-center justify-center md:p-3 lg:p-4 overflow-hidden relative">
+      {/* Subtle atmospheric glow from the user's palette */}
+      <div className="hidden md:block pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(14,109,221,0.2)_0%,_transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(228,172,251,0.12)_0%,_transparent_50%)]" />
 
       {/* Main Split-Pane App Shell */}
-      <main className="relative z-10 w-full h-full max-w-[1600px] bg-white md:rounded-lg shadow-2xl overflow-hidden flex border border-black/5">
-        {/* Sidebar (full screen on mobile when no chat selected) */}
+      <main className="relative z-10 w-full h-full max-w-[1600px] bg-[#0b1929] md:rounded-2xl shadow-2xl overflow-hidden flex border-0 md:border border-[#3a3f50]/70">
+        {/* Sidebar */}
         <div
-          className={`w-full md:w-[360px] lg:w-[390px] shrink-0 h-full ${
-            selectedPeer ? 'hidden md:flex' : 'flex'
+          className={`w-full md:w-[350px] lg:w-[385px] shrink-0 h-full ${
+            hasActivePane ? 'hidden md:flex' : 'flex'
           }`}
         >
           <Sidebar
@@ -274,10 +408,15 @@ const Home = ({ onToast }) => {
             {activeTab === 'chats' && (
               <ChatList
                 conversations={conversations}
+                groups={groups}
                 selectedPeerId={selectedPeer?._id}
+                selectedGroupId={selectedGroup?._id}
                 typingMap={typingMap}
+                groupTypingMap={groupTypingMap}
                 loading={loadingConvs}
                 onSelectChat={openChat}
+                onSelectGroup={openGroup}
+                onOpenCreateGroup={() => setShowCreateGroup(true)}
                 onSwitchToPeople={() => setActiveTab('people')}
               />
             )}
@@ -308,7 +447,7 @@ const Home = ({ onToast }) => {
             {activeTab === 'people' && (
               <PeopleList
                 onOpenChat={openChat}
-                onStartCall={handleStartCall}
+                onStartCall={(peer, type) => startCall(peer, type)}
                 followVersion={followVersion}
                 onToast={onToast}
               />
@@ -318,11 +457,25 @@ const Home = ({ onToast }) => {
 
         {/* Main Content Area */}
         <section
-          className={`flex-1 h-full min-w-0 ${
-            selectedPeer ? 'flex' : 'hidden md:flex'
-          }`}
+          className={`flex-1 h-full min-w-0 ${hasActivePane ? 'flex' : 'hidden md:flex'}`}
         >
-          {selectedPeer ? (
+          {selectedGroup ? (
+            <GroupChatWindow
+              group={selectedGroup}
+              messages={groupMessages}
+              loading={loadingGroupMessages}
+              typingText={groupTypingMap[selectedGroup._id]}
+              contacts={mutualContacts}
+              onBack={() => {
+                setSelectedGroup(null);
+                setGroupMessages([]);
+              }}
+              onMessageSent={ingestGroupMessage}
+              onGroupUpdated={handleGroupUpdatedLocal}
+              onLeftGroup={handleGroupRemovedLocal}
+              onToast={onToast}
+            />
+          ) : selectedPeer ? (
             <ChatWindow
               peer={selectedPeer}
               messages={messages}
@@ -331,27 +484,50 @@ const Home = ({ onToast }) => {
               isTyping={Boolean(typingMap[selectedPeer._id])}
               onBack={() => setSelectedPeer(null)}
               onMessageSent={ingestMessage}
-              onStartCall={handleStartCall}
+              onStartCall={(peer, type) => startCall(peer, type)}
               onToast={onToast}
             />
           ) : (
-            <div className="flex-1 h-full bg-[#f0f2f5] border-b-[6px] border-wa-green flex flex-col items-center justify-center px-8 text-center">
-              <div className="w-20 h-20 rounded-full bg-wa-green/10 text-wa-green flex items-center justify-center mb-6">
+            <div className="flex-1 h-full wa-chat-wallpaper border-b-4 border-[#0e6ddd] flex flex-col items-center justify-center px-8 text-center">
+              <div className="w-20 h-20 rounded-2xl bg-[#0e6ddd]/20 border border-[#e4acfb]/30 text-[#e4acfb] flex items-center justify-center mb-6 shadow-lg">
                 <MessageCircle className="w-10 h-10" />
               </div>
-              <h1 className="text-2xl font-light text-wa-text">PulseChat Web</h1>
-              <p className="mt-3 max-w-md text-sm text-wa-muted leading-relaxed">
-                Send text messages, photos, and videos in real time, share 24-hour status updates,
-                and place peer-to-peer WebRTC voice &amp; video calls.
+              <h1 className="text-2xl font-semibold text-[#f1f5f9]">PulseChat</h1>
+              <p className="mt-3 max-w-md text-sm text-[#c1a4d1] leading-relaxed">
+                Real-time 1-on-1 &amp; private group messaging with photos and videos, 24-hour
+                statuses, and direct WebRTC voice &amp; video calls.
               </p>
-              <div className="mt-6 px-4 py-2 rounded-full bg-white border border-wa-border text-xs text-wa-muted flex items-center gap-2 shadow-sm">
-                <Lock className="w-3.5 h-3.5 text-wa-greenDark" />
-                <span>{gateMessage}</span>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                <span className="px-3.5 py-1.5 rounded-full bg-[#0b1929]/90 border border-[#3a3f50] text-xs text-[#e4acfb] flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#0e6ddd]" />
+                  <span>{gateMessage}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateGroup(true)}
+                  className="px-3.5 py-1.5 rounded-full bg-[#0e6ddd] hover:bg-[#0b5cbd] text-white text-xs font-semibold flex items-center gap-1.5 transition"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>New Group</span>
+                </button>
               </div>
             </div>
           )}
         </section>
       </main>
+
+      {/* Create Group Modal */}
+      {showCreateGroup && (
+        <CreateGroupModal
+          contacts={mutualContacts}
+          onClose={() => setShowCreateGroup(false)}
+          onCreated={(group) => {
+            handleGroupUpdatedLocal(group);
+            openGroup(group);
+          }}
+          onToast={onToast}
+        />
+      )}
 
       {/* Status Uploader Modal */}
       {showUploader && (

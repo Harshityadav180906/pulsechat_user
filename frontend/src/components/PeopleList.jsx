@@ -39,7 +39,6 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
     [onToast]
   );
 
-  // Debounced search & live refresh when follow state changes
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchUsers(query.trim());
@@ -64,36 +63,36 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-[#0b1929] pb-safe">
       {/* Search input */}
-      <div className="p-2.5 border-b border-wa-border bg-white">
+      <div className="p-2.5 border-b border-[#252d3e]">
         <div className="relative">
-          <Search className="w-4 h-4 text-wa-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#c1a4d1] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search people by name or username..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg bg-wa-panel text-sm text-wa-text placeholder:text-wa-muted focus:outline-none focus:ring-2 focus:ring-wa-green/30"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#112236] border border-[#252d3e] text-base sm:text-sm text-[#f1f5f9] placeholder:text-[#c1a4d1]/65 focus:outline-none focus:ring-2 focus:ring-[#0e6ddd]/50 focus:border-[#0e6ddd]"
           />
         </div>
-        <p className="mt-2 px-1 text-[11px] text-wa-muted flex items-center gap-1.5">
-          <Lock className="w-3 h-3 shrink-0 text-wa-greenDark" />
+        <p className="mt-2 px-1 text-[11px] text-[#c1a4d1] flex items-center gap-1.5">
+          <Lock className="w-3 h-3 shrink-0 text-[#e4acfb]" />
           <span>{gateMessage}</span>
         </p>
       </div>
 
       {/* Results list */}
-      <div className="flex-1 overflow-y-auto custom-scroll divide-y divide-wa-border/60">
+      <div className="flex-1 overflow-y-auto custom-scroll divide-y divide-[#252d3e]/60">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-14 text-wa-muted">
-            <Loader2 className="w-6 h-6 animate-spin text-wa-green" />
+          <div className="flex flex-col items-center justify-center py-14 text-[#c1a4d1]">
+            <Loader2 className="w-6 h-6 animate-spin text-[#0e6ddd]" />
             <span className="text-xs mt-2">Loading people...</span>
           </div>
         ) : users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 px-6 text-center text-wa-muted">
-            <Users className="w-10 h-10 opacity-30 mb-3" />
-            <p className="text-sm font-medium text-wa-text">No users found</p>
+          <div className="flex flex-col items-center justify-center py-16 px-6 text-center text-[#c1a4d1]">
+            <Users className="w-10 h-10 opacity-40 mb-3 text-[#e4acfb]" />
+            <p className="text-sm font-medium text-[#f1f5f9]">No users found</p>
             <p className="text-xs mt-1">
               {query
                 ? 'Try searching with a different name or username.'
@@ -109,24 +108,24 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
             return (
               <div
                 key={person._id}
-                className="px-3.5 py-3 hover:bg-[#f5f6f6] transition flex flex-col gap-2.5"
+                className="px-3.5 py-3 hover:bg-[#3a3f50]/25 transition flex flex-col gap-2.5"
               >
                 <div className="flex items-center gap-3">
                   <Avatar user={person} size="md" online={online} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-wa-text truncate">{person.name}</p>
+                      <p className="text-sm font-medium text-[#f1f5f9] truncate">{person.name}</p>
                       {person.isMutual ? (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-wa-green/15 text-wa-greenDark shrink-0">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#e4acfb]/15 text-[#e4acfb] shrink-0">
                           Mutual
                         </span>
                       ) : person.isFollowedBy ? (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#8c648c]/35 text-[#e4acfb] shrink-0">
                           Follows you
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-xs text-wa-muted truncate">@{person.username}</p>
+                    <p className="text-xs text-[#c1a4d1] truncate">@{person.username}</p>
                   </div>
 
                   {/* Follow / Following / Unfollow button */}
@@ -134,10 +133,10 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleToggleFollow(person)}
-                    className={`group shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 border ${
+                    className={`group shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 border ${
                       person.isFollowing
-                        ? 'bg-white border-gray-300 text-wa-text hover:bg-red-50 hover:border-red-300 hover:text-red-700'
-                        : 'bg-wa-green border-wa-green text-white hover:bg-wa-greenDark'
+                        ? 'bg-[#3a3f50]/70 border-[#8c648c]/50 text-[#f1f5f9] hover:bg-[#f43f5e]/20 hover:border-[#f43f5e]/60 hover:text-[#fda4af]'
+                        : 'bg-[#0e6ddd] border-[#0e6ddd] text-white hover:bg-[#0b5cbd]'
                     } disabled:opacity-60`}
                   >
                     {isBusy ? (
@@ -165,7 +164,7 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                       <button
                         type="button"
                         onClick={() => onOpenChat(person)}
-                        className="px-2.5 py-1 rounded-md bg-wa-panel hover:bg-wa-green/15 text-xs font-medium text-wa-greenDark flex items-center gap-1.5 transition"
+                        className="px-3 py-1.5 rounded-lg bg-[#0e6ddd]/20 hover:bg-[#0e6ddd]/35 border border-[#0e6ddd]/40 text-xs font-medium text-[#e4acfb] flex items-center gap-1.5 transition"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>Chat</span>
@@ -173,7 +172,7 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                       <button
                         type="button"
                         onClick={() => onStartCall(person, 'audio')}
-                        className="p-1.5 rounded-md bg-wa-panel hover:bg-wa-green/15 text-wa-greenDark transition"
+                        className="p-2 rounded-lg bg-[#3a3f50]/70 hover:bg-[#0e6ddd]/30 text-[#e4acfb] transition"
                         title="Voice Call"
                         aria-label={`Voice call ${person.name}`}
                       >
@@ -182,7 +181,7 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                       <button
                         type="button"
                         onClick={() => onStartCall(person, 'video')}
-                        className="p-1.5 rounded-md bg-wa-panel hover:bg-wa-green/15 text-wa-greenDark transition"
+                        className="p-2 rounded-lg bg-[#3a3f50]/70 hover:bg-[#0e6ddd]/30 text-[#e4acfb] transition"
                         title="Video Call"
                         aria-label={`Video call ${person.name}`}
                       >
@@ -195,7 +194,7 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                         type="button"
                         disabled
                         title={gateMessage}
-                        className="px-2.5 py-1 rounded-md bg-gray-100 text-gray-400 text-xs font-medium flex items-center gap-1.5 cursor-not-allowed"
+                        className="px-2.5 py-1 rounded-lg bg-[#3a3f50]/35 text-[#c1a4d1]/45 text-xs font-medium flex items-center gap-1.5 cursor-not-allowed"
                       >
                         <Lock className="w-3 h-3" />
                         <span>Chat</span>
@@ -204,7 +203,7 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                         type="button"
                         disabled
                         title={gateMessage}
-                        className="p-1.5 rounded-md bg-gray-100 text-gray-400 cursor-not-allowed"
+                        className="p-1.5 rounded-lg bg-[#3a3f50]/35 text-[#c1a4d1]/45 cursor-not-allowed"
                         aria-label="Voice call disabled"
                       >
                         <Phone className="w-3.5 h-3.5" />
@@ -213,12 +212,12 @@ const PeopleList = ({ onOpenChat, onStartCall, followVersion, onToast }) => {
                         type="button"
                         disabled
                         title={gateMessage}
-                        className="p-1.5 rounded-md bg-gray-100 text-gray-400 cursor-not-allowed"
+                        className="p-1.5 rounded-lg bg-[#3a3f50]/35 text-[#c1a4d1]/45 cursor-not-allowed"
                         aria-label="Video call disabled"
                       >
                         <Video className="w-3.5 h-3.5" />
                       </button>
-                      <span className="text-[11px] text-wa-muted truncate">
+                      <span className="text-[11px] text-[#c1a4d1]/75 truncate">
                         {person.isFollowing ? 'Waiting for follow back' : 'Not mutual yet'}
                       </span>
                     </div>

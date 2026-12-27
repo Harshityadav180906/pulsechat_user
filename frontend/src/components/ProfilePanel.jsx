@@ -27,7 +27,6 @@ const ProfilePanel = ({ onClose, onToast }) => {
   const { connected } = useSocket();
   const [copiedField, setCopiedField] = useState('');
 
-  // Change password state
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -37,6 +36,10 @@ const ProfilePanel = ({ onClose, onToast }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [pwdError, setPwdError] = useState('');
   const [savingPwd, setSavingPwd] = useState(false);
+
+  useEffect(() => {
+    refreshUser?.();
+  }, [refreshUser]);
 
   const resetPasswordForm = () => {
     setCurrentPassword('');
@@ -82,11 +85,6 @@ const ProfilePanel = ({ onClose, onToast }) => {
     }
   };
 
-  // Keep followers/following counts fresh when opening the profile panel
-  useEffect(() => {
-    refreshUser?.();
-  }, [refreshUser]);
-
   const handleCopy = async (label, value) => {
     if (!value) return;
     try {
@@ -108,13 +106,7 @@ const ProfilePanel = ({ onClose, onToast }) => {
     : '—';
 
   const infoRows = [
-    {
-      key: 'name',
-      label: 'Full Name',
-      value: user?.name || '—',
-      icon: User,
-      copyable: false,
-    },
+    { key: 'name', label: 'Full Name', value: user?.name || '—', icon: User, copyable: false },
     {
       key: 'username',
       label: 'Username',
@@ -131,23 +123,16 @@ const ProfilePanel = ({ onClose, onToast }) => {
       icon: Mail,
       copyable: Boolean(user?.email),
     },
-    {
-      key: 'joined',
-      label: 'Member Since',
-      value: joinedDate,
-      icon: Calendar,
-      copyable: false,
-    },
+    { key: 'joined', label: 'Member Since', value: joinedDate, icon: Calendar, copyable: false },
   ];
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#f0f2f5]">
-      {/* Header matching Sidebar height */}
-      <header className="h-[64px] px-4 bg-wa-greenDark text-white flex items-center gap-3 shrink-0">
+    <div className="flex flex-col h-full w-full bg-[#04111e]">
+      <header className="h-[64px] pt-safe px-4 bg-[#091522] border-b border-[#252d3e] text-[#f1f5f9] flex items-center gap-3 shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 -ml-1.5 rounded-full hover:bg-white/15 transition"
+          className="p-2 -ml-1.5 rounded-full text-[#c1a4d1] hover:text-white hover:bg-[#3a3f50]/60 transition"
           aria-label="Back"
           title="Back"
         >
@@ -156,67 +141,64 @@ const ProfilePanel = ({ onClose, onToast }) => {
         <h2 className="text-base font-semibold tracking-wide">Profile</h2>
       </header>
 
-      {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto custom-scroll">
-        {/* Large circular avatar banner */}
-        <div className="bg-white py-7 px-6 flex flex-col items-center text-center border-b border-wa-border">
+      <div className="flex-1 overflow-y-auto custom-scroll pb-safe">
+        <div className="bg-[#0b1929] py-7 px-6 flex flex-col items-center text-center border-b border-[#252d3e]">
           <Avatar user={user} size="2xl" online={connected} />
-          <h3 className="mt-4 text-lg font-semibold text-wa-text break-words max-w-full">
+          <h3 className="mt-4 text-lg font-semibold text-[#f1f5f9] break-words max-w-full">
             {user?.name || 'User'}
           </h3>
           {user?.username && (
-            <p className="text-sm text-wa-muted mt-0.5">@{user.username}</p>
+            <p className="text-sm text-[#c1a4d1] mt-0.5">@{user.username}</p>
           )}
           <span
             className={`mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
               connected
-                ? 'bg-wa-green/15 text-wa-greenDark'
-                : 'bg-amber-100 text-amber-800'
+                ? 'bg-[#0e6ddd]/20 text-[#e4acfb] border border-[#0e6ddd]/40'
+                : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                connected ? 'bg-wa-green' : 'bg-amber-500'
+                connected ? 'bg-[#0e6ddd]' : 'bg-amber-400'
               }`}
             />
             {connected ? 'Online' : 'Reconnecting...'}
           </span>
 
-          {/* Followers / Following summary */}
-          <div className="mt-5 w-full max-w-[260px] grid grid-cols-2 rounded-xl bg-wa-panel/80 border border-wa-border overflow-hidden">
-            <div className="py-2.5 px-3 border-r border-wa-border">
-              <p className="text-base font-bold text-wa-text leading-none">
+          <div className="mt-5 w-full max-w-[260px] grid grid-cols-2 rounded-xl bg-[#112236] border border-[#3a3f50] overflow-hidden">
+            <div className="py-2.5 px-3 border-r border-[#3a3f50]">
+              <p className="text-base font-bold text-[#e4acfb] leading-none">
                 {user?.followersCount ?? 0}
               </p>
-              <p className="text-[11px] text-wa-muted mt-1">Followers</p>
+              <p className="text-[11px] text-[#c1a4d1] mt-1">Followers</p>
             </div>
             <div className="py-2.5 px-3">
-              <p className="text-base font-bold text-wa-text leading-none">
+              <p className="text-base font-bold text-[#e4acfb] leading-none">
                 {user?.followingCount ?? 0}
               </p>
-              <p className="text-[11px] text-wa-muted mt-1">Following</p>
+              <p className="text-[11px] text-[#c1a4d1] mt-1">Following</p>
             </div>
           </div>
         </div>
 
-        {/* Account Details section */}
-        <div className="mt-2.5 bg-white border-y border-wa-border divide-y divide-wa-border/70">
+        {/* Account details */}
+        <div className="mt-2.5 bg-[#0b1929] border-y border-[#252d3e] divide-y divide-[#252d3e]/70">
           {infoRows.map((row) => {
             const Icon = row.icon;
             const isCopied = copiedField === row.label;
             return (
               <div
                 key={row.key}
-                className="px-5 py-3.5 flex items-center gap-4 hover:bg-[#f7f8fa] transition"
+                className="px-5 py-3.5 flex items-center gap-4 hover:bg-[#3a3f50]/25 transition"
               >
-                <div className="w-9 h-9 rounded-full bg-wa-panel text-wa-greenDark flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[#3a3f50]/60 text-[#e4acfb] flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-wa-muted">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-[#c1a4d1]">
                     {row.label}
                   </p>
-                  <p className="text-sm font-medium text-wa-text mt-0.5 break-all">
+                  <p className="text-sm font-medium text-[#f1f5f9] mt-0.5 break-all">
                     {row.value}
                   </p>
                 </div>
@@ -224,12 +206,12 @@ const ProfilePanel = ({ onClose, onToast }) => {
                   <button
                     type="button"
                     onClick={() => handleCopy(row.label, row.copyValue || row.value)}
-                    className="p-2 rounded-full text-wa-muted hover:text-wa-greenDark hover:bg-wa-panel transition shrink-0"
+                    className="p-2 rounded-full text-[#c1a4d1] hover:text-[#e4acfb] hover:bg-[#3a3f50]/60 transition shrink-0"
                     title={`Copy ${row.label}`}
                     aria-label={`Copy ${row.label}`}
                   >
                     {isCopied ? (
-                      <Check className="w-4 h-4 text-wa-green" />
+                      <Check className="w-4 h-4 text-[#e4acfb]" />
                     ) : (
                       <Copy className="w-4 h-4" />
                     )}
@@ -239,16 +221,15 @@ const ProfilePanel = ({ onClose, onToast }) => {
             );
           })}
 
-          {/* Follow Privacy Policy Row */}
           <div className="px-5 py-3.5 flex items-center gap-4">
-            <div className="w-9 h-9 rounded-full bg-wa-panel text-wa-greenDark flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#3a3f50]/60 text-[#e4acfb] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-wa-muted">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#c1a4d1]">
                 Privacy Gate
               </p>
-              <p className="text-xs text-wa-text mt-0.5 leading-snug">
+              <p className="text-xs text-[#f1f5f9]/90 mt-0.5 leading-snug">
                 {followPolicy === 'mutual'
                   ? 'Mutual follow required for messages, calls & statuses'
                   : 'One-way follow required for messages, calls & statuses'}
@@ -257,27 +238,27 @@ const ProfilePanel = ({ onClose, onToast }) => {
           </div>
         </div>
 
-        {/* Account ID helper row (compact) */}
+        {/* Account ID */}
         {user?._id && (
-          <div className="mt-2.5 bg-white border-y border-wa-border px-5 py-3 flex items-center gap-4">
-            <div className="w-9 h-9 rounded-full bg-wa-panel text-wa-muted flex items-center justify-center shrink-0">
+          <div className="mt-2.5 bg-[#0b1929] border-y border-[#252d3e] px-5 py-3 flex items-center gap-4">
+            <div className="w-9 h-9 rounded-full bg-[#3a3f50]/60 text-[#c1a4d1] flex items-center justify-center shrink-0">
               <Users className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-wa-muted">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#c1a4d1]">
                 Account ID
               </p>
-              <p className="text-xs font-mono text-wa-muted mt-0.5 truncate">{user._id}</p>
+              <p className="text-xs font-mono text-[#c1a4d1]/85 mt-0.5 truncate">{user._id}</p>
             </div>
             <button
               type="button"
               onClick={() => handleCopy('Account ID', user._id)}
-              className="p-2 rounded-full text-wa-muted hover:text-wa-greenDark hover:bg-wa-panel transition shrink-0"
+              className="p-2 rounded-full text-[#c1a4d1] hover:text-[#e4acfb] hover:bg-[#3a3f50]/60 transition shrink-0"
               title="Copy Account ID"
               aria-label="Copy Account ID"
             >
               {copiedField === 'Account ID' ? (
-                <Check className="w-4 h-4 text-wa-green" />
+                <Check className="w-4 h-4 text-[#e4acfb]" />
               ) : (
                 <Copy className="w-4 h-4" />
               )}
@@ -286,7 +267,7 @@ const ProfilePanel = ({ onClose, onToast }) => {
         )}
 
         {/* Change Password section */}
-        <div className="mt-2.5 bg-white border-y border-wa-border">
+        <div className="mt-2.5 bg-[#0b1929] border-y border-[#252d3e]">
           <button
             type="button"
             onClick={() => {
@@ -295,126 +276,103 @@ const ProfilePanel = ({ onClose, onToast }) => {
                 return !prev;
               });
             }}
-            className="w-full px-5 py-3.5 flex items-center gap-4 hover:bg-[#f7f8fa] transition text-left"
+            className="w-full px-5 py-3.5 flex items-center gap-4 hover:bg-[#3a3f50]/25 transition text-left"
             aria-expanded={showPasswordForm}
           >
-            <div className="w-9 h-9 rounded-full bg-wa-panel text-wa-greenDark flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#0e6ddd]/20 text-[#e4acfb] flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-wa-text">Change Password</p>
-              <p className="text-xs text-wa-muted">Update your account password</p>
+              <p className="text-sm font-medium text-[#f1f5f9]">Change Password</p>
+              <p className="text-xs text-[#c1a4d1]">Update your account password</p>
             </div>
             {showPasswordForm ? (
-              <ChevronUp className="w-4 h-4 text-wa-muted shrink-0" />
+              <ChevronUp className="w-4 h-4 text-[#c1a4d1] shrink-0" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-wa-muted shrink-0" />
+              <ChevronDown className="w-4 h-4 text-[#c1a4d1] shrink-0" />
             )}
           </button>
 
           {showPasswordForm && (
             <form
               onSubmit={handlePasswordSubmit}
-              className="px-5 pb-4 pt-1 space-y-3 border-t border-wa-border/60"
+              className="px-5 pb-4 pt-2 space-y-3 border-t border-[#252d3e]/70"
             >
               {pwdError && (
                 <div
                   role="alert"
-                  className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"
+                  className="px-3 py-2 rounded-lg bg-[#f43f5e]/15 border border-[#f43f5e]/40 text-xs text-[#fda4af]"
                 >
                   {pwdError}
                 </div>
               )}
 
-              <div>
-                <label
-                  htmlFor="current-password"
-                  className="block text-[11px] font-medium uppercase tracking-wide text-wa-muted mb-1"
-                >
-                  Current Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="current-password"
-                    type={showCurrent ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Enter current password"
-                    className="w-full pl-3 pr-9 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-wa-green/40 focus:border-wa-green"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrent((s) => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-wa-muted hover:text-wa-text"
-                    aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
+              {[
+                {
+                  id: 'current-password',
+                  label: 'Current Password',
+                  value: currentPassword,
+                  setter: setCurrentPassword,
+                  show: showCurrent,
+                  toggle: () => setShowCurrent((s) => !s),
+                  placeholder: 'Enter current password',
+                  autoComplete: 'current-password',
+                },
+                {
+                  id: 'new-password',
+                  label: 'New Password',
+                  value: newPassword,
+                  setter: setNewPassword,
+                  show: showNew,
+                  toggle: () => setShowNew((s) => !s),
+                  placeholder: 'At least 6 characters',
+                  autoComplete: 'new-password',
+                },
+                {
+                  id: 'confirm-password',
+                  label: 'Confirm New Password',
+                  value: confirmPassword,
+                  setter: setConfirmPassword,
+                  show: showConfirm,
+                  toggle: () => setShowConfirm((s) => !s),
+                  placeholder: 'Re-enter new password',
+                  autoComplete: 'new-password',
+                },
+              ].map((field) => (
+                <div key={field.id}>
+                  <label
+                    htmlFor={field.id}
+                    className="block text-[11px] font-medium uppercase tracking-wide text-[#c1a4d1] mb-1"
                   >
-                    {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    {field.label}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id={field.id}
+                      type={field.show ? 'text' : 'password'}
+                      autoComplete={field.autoComplete}
+                      value={field.value}
+                      onChange={(e) => field.setter(e.target.value)}
+                      placeholder={field.placeholder}
+                      className="w-full pl-3 pr-9 py-2.5 rounded-xl bg-[#112236] border border-[#3a3f50] text-base sm:text-sm text-[#f1f5f9] placeholder:text-[#c1a4d1]/55 focus:outline-none focus:ring-2 focus:ring-[#0e6ddd]/50 focus:border-[#0e6ddd]"
+                    />
+                    <button
+                      type="button"
+                      onClick={field.toggle}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#c1a4d1] hover:text-white"
+                      aria-label={field.show ? 'Hide password' : 'Show password'}
+                    >
+                      {field.show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="new-password"
-                  className="block text-[11px] font-medium uppercase tracking-wide text-wa-muted mb-1"
-                >
-                  New Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="new-password"
-                    type={showNew ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="w-full pl-3 pr-9 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-wa-green/40 focus:border-wa-green"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNew((s) => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-wa-muted hover:text-wa-text"
-                    aria-label={showNew ? 'Hide new password' : 'Show new password'}
-                  >
-                    {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="confirm-password"
-                  className="block text-[11px] font-medium uppercase tracking-wide text-wa-muted mb-1"
-                >
-                  Confirm New Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="confirm-password"
-                    type={showConfirm ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full pl-3 pr-9 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-wa-green/40 focus:border-wa-green"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm((s) => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-wa-muted hover:text-wa-text"
-                    aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                  >
-                    {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+              ))}
 
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="submit"
                   disabled={savingPwd}
-                  className="flex-1 py-2 px-3 rounded-lg bg-wa-green hover:bg-wa-greenDark text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#0e6ddd] hover:bg-[#0b5cbd] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-60"
                 >
                   {savingPwd && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
@@ -426,7 +384,7 @@ const ProfilePanel = ({ onClose, onToast }) => {
                     setShowPasswordForm(false);
                   }}
                   disabled={savingPwd}
-                  className="py-2 px-3 rounded-lg bg-wa-panel hover:bg-gray-200 text-wa-text text-xs font-medium transition"
+                  className="py-2.5 px-3 rounded-xl bg-[#3a3f50]/70 hover:bg-[#3a3f50] text-[#f1f5f9] text-xs font-medium transition"
                 >
                   Cancel
                 </button>
@@ -435,15 +393,15 @@ const ProfilePanel = ({ onClose, onToast }) => {
           )}
         </div>
 
-        {/* Log out button matching screenshot */}
-        <div className="mt-2.5 mb-6 bg-white border-y border-wa-border">
+        {/* Log out button */}
+        <div className="mt-2.5 mb-6 bg-[#0b1929] border-y border-[#252d3e]">
           <button
             type="button"
             onClick={logout}
-            className="w-full px-5 py-3.5 flex items-center gap-4 text-wa-danger hover:bg-red-50 transition text-left"
+            className="w-full px-5 py-3.5 flex items-center gap-4 text-[#f43f5e] hover:bg-[#f43f5e]/10 transition text-left"
           >
-            <div className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center shrink-0">
-              <LogOut className="w-4 h-4 text-wa-danger" />
+            <div className="w-9 h-9 rounded-full bg-[#f43f5e]/15 flex items-center justify-center shrink-0">
+              <LogOut className="w-4 h-4 text-[#f43f5e]" />
             </div>
             <span className="text-sm font-semibold">Log out</span>
           </button>

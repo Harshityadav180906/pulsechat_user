@@ -38,6 +38,7 @@ router.get('/conversations', requireAuth, async (req, res) => {
       peers.map(async (peer) => {
         const [lastMessage, unreadCount] = await Promise.all([
           Message.findOne({
+            group: null,
             $or: [
               { sender: meId, receiver: peer._id },
               { sender: peer._id, receiver: meId },
@@ -46,6 +47,7 @@ router.get('/conversations', requireAuth, async (req, res) => {
             .sort({ createdAt: -1 })
             .lean(),
           Message.countDocuments({
+            group: null,
             sender: peer._id,
             receiver: meId,
             status: { $ne: 'read' },
@@ -110,6 +112,7 @@ router.get('/:userId', requireAuth, async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit || '100', 10) || 100, 200);
 
     const messages = await Message.find({
+      group: null,
       $or: [
         { sender: req.user._id, receiver: peerId },
         { sender: peerId, receiver: req.user._id },

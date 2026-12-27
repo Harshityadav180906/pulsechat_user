@@ -61,6 +61,12 @@ export const uploadAvatar = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
 });
 
+export const uploadGroupAvatar = multer({
+  storage: createDiskStorage('groups'),
+  fileFilter: imageOnlyFilter,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+});
+
 export const uploadMessageMedia = multer({
   storage: createDiskStorage('messages'),
   fileFilter: imageOrVideoFilter,
