@@ -27,6 +27,7 @@ import { useSocket } from '../context/SocketContext';
 import { useTheme } from '../context/ThemeContext';
 import {
   getNotificationPermission,
+  getNotificationPref,
   getExistingSubscription,
   enablePushNotifications,
   disablePushNotifications,
@@ -54,14 +55,19 @@ const ProfilePanel = ({ onClose, onToast }) => {
 
   // Notifications & bell state
   const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+  const [notifEnabled, setNotifEnabled] = useState(() => getNotificationPref());
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [notifBusy, setNotifBusy] = useState(false);
+
+  const isNotifOn = notifPerm === 'granted' && notifEnabled;
 
   useEffect(() => {
     refreshUser?.();
     const perm = getNotificationPermission();
+    const pref = getNotificationPref();
     setNotifPerm(perm);
-    if (perm === 'granted') {
+    setNotifEnabled(pref);
+    if (perm === 'granted' && pref) {
       syncPushSubscriptionIfGranted().then((res) => {
         if (res.synced) setPushSubscribed(true);
         else getExistingSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
@@ -74,19 +80,22 @@ const ProfilePanel = ({ onClose, onToast }) => {
   const handleToggleNotifications = async () => {
     setNotifBusy(true);
     try {
-      if (notifPerm === 'granted' && pushSubscribed) {
+      if (isNotifOn) {
         await disablePushNotifications();
+        setNotifEnabled(false);
         setPushSubscribed(false);
-        onToast?.('Phone push notifications disabled for this device.', 'info');
+        onToast?.('Notifications turned off.', 'info');
       } else {
         const res = await enablePushNotifications();
         setNotifPerm('granted');
+        setNotifEnabled(true);
         setPushSubscribed(res.mode === 'push');
         ringtone.playMessageBell();
         onToast?.(res.message, 'success');
       }
     } catch (err) {
       setNotifPerm(getNotificationPermission());
+      setNotifEnabled(getNotificationPref());
       onToast?.(err.message || 'Could not update notifications.', 'error');
     } finally {
       setNotifBusy(false);
@@ -95,7 +104,7 @@ const ProfilePanel = ({ onClose, onToast }) => {
 
   const handleTestNotification = async () => {
     ringtone.playMessageBell();
-    showLocalNotification('PulseChat', 'Bell & notifications are working!', false);
+    showLocalNotification('PulseChat', 'Bell & notifications are working!', false, true);
     try {
       const { data: keyInfo } = await notificationsAPI.vapidPublicKey();
       if (keyInfo?.enabled && pushSubscribed) {
@@ -364,8 +373,8 @@ const ProfilePanel = ({ onClose, onToast }) => {
           <div className="px-5 py-3.5 space-y-3">
             <div className="flex items-center gap-4">
               <div className="w-9 h-9 rounded-full bg-theme-primary/15 text-theme-accent flex items-center justify-center shrink-0">
-                {notifPerm === 'denied' ? (
-                  <BellOff className="w-4 h-4 text-theme-danger" />
+                {notifPerm === 'denied' || !isNotifOn ? (
+                  <BellOff className={`w-4 h-4 ${notifPerm === 'denied' ? 'text-theme-danger' : 'text-theme-muted'}`} />
                 ) : (
                   <Bell className="w-4 h-4" />
                 )}
@@ -377,75 +386,43 @@ const ProfilePanel = ({ onClose, onToast }) => {
                     ? 'On iPhone, tap Share → Add to Home Screen first to enable phone alerts.'
                     : notifPerm === 'denied'
                     ? 'Blocked — tap the lock/info icon in your browser bar → Notifications → Allow.'
-                    : pushSubscribed
-                    ? 'Active for calls & chats (even when offline).'
-                    : notifPerm === 'granted'
-                    ? 'Browser bell is allowed. Tap below to sync phone push.'
-                    : 'Allow alerts & bell sound for calls and messages.'}
+                    : isNotifOn
+                    ? 'On · Alerts & bell active for calls and chats'
+                    : 'Off · Tap toggle to turn notifications on'}
                 </p>
               </div>
-              {notifPerm === 'granted' && (
+              {notifPerm !== 'unsupported' && notifPerm !== 'denied' && (
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={isNotifOn}
                   disabled={notifBusy}
                   onClick={handleToggleNotifications}
                   className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 disabled:opacity-50 ${
-                    pushSubscribed || notifPerm === 'granted'
+                    isNotifOn
                       ? 'bg-theme-primary justify-end'
                       : 'bg-theme-borderStrong justify-start'
                   }`}
-                  title={pushSubscribed ? 'Disable push notifications' : 'Notifications enabled'}
-                  aria-label={pushSubscribed ? 'Disable push notifications' : 'Notifications enabled'}
+                  title={isNotifOn ? 'Turn off notifications' : 'Turn on notifications'}
+                  aria-label={isNotifOn ? 'Turn off notifications' : 'Turn on notifications'}
                 >
-                  <span className="w-5 h-5 rounded-full bg-white shadow" />
+                  <span className="w-5 h-5 rounded-full bg-white shadow transition-transform" />
                 </button>
               )}
             </div>
 
-            <div className="pl-[52px] flex flex-wrap items-center gap-2">
-              {notifPerm !== 'granted' && notifPerm !== 'unsupported' && notifPerm !== 'denied' && (
-                <button
-                  type="button"
-                  disabled={notifBusy}
-                  onClick={handleToggleNotifications}
-                  className="px-4 py-2 rounded-xl bg-theme-primary hover:bg-theme-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-sm disabled:opacity-60"
-                >
-                  {notifBusy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Bell className="w-3.5 h-3.5" />
-                  )}
-                  <span>{notifBusy ? 'Enabling...' : 'Allow Notifications'}</span>
-                </button>
-              )}
-
-              {notifPerm === 'granted' && !pushSubscribed && (
-                <button
-                  type="button"
-                  disabled={notifBusy}
-                  onClick={handleToggleNotifications}
-                  className="px-3.5 py-2 rounded-xl bg-theme-primary hover:bg-theme-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-60"
-                >
-                  {notifBusy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Bell className="w-3.5 h-3.5" />
-                  )}
-                  <span>Enable Phone Push</span>
-                </button>
-              )}
-
-              {notifPerm === 'granted' && (
+            {isNotifOn && (
+              <div className="pl-[52px] flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleTestNotification}
-                  className="px-3 py-2 rounded-xl bg-theme-primary/15 hover:bg-theme-primary/25 text-xs font-medium text-theme-accent inline-flex items-center gap-1.5 transition"
+                  className="px-3 py-1.5 rounded-xl bg-theme-primary/15 hover:bg-theme-primary/25 text-xs font-medium text-theme-accent inline-flex items-center gap-1.5 transition"
                 >
                   <Bell className="w-3.5 h-3.5" />
                   <span>Test bell &amp; notification</span>
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 

@@ -17,7 +17,9 @@ import { useTheme } from '../context/ThemeContext';
 import {
   isNotificationSupported,
   getNotificationPermission,
+  getNotificationPref,
   enablePushNotifications,
+  disablePushNotifications,
 } from '../utils/notifications';
 import { ringtone } from '../utils/ringtone';
 import Avatar from './Avatar';
@@ -43,9 +45,11 @@ const Sidebar = ({
   const { isDark, toggleTheme } = useTheme();
   const [showProfile, setShowProfile] = useState(false);
   const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+  const [notifOn, setNotifOn] = useState(() => getNotificationPref());
 
   useEffect(() => {
     setNotifPerm(getNotificationPermission());
+    setNotifOn(getNotificationPref());
   }, [showProfile, notifVersion]);
 
   const handleBellClick = async () => {
@@ -53,18 +57,21 @@ const Sidebar = ({
       onToast?.('Your browser does not support push notifications.', 'error');
       return;
     }
-    if (notifPerm === 'granted') {
-      ringtone.playMessageBell();
-      onToast?.('Notifications & bell are active! Manage them in Profile.', 'info');
+    if (notifPerm === 'granted' && notifOn) {
+      await disablePushNotifications();
+      setNotifOn(false);
+      onToast?.('Notifications turned off.', 'info');
       return;
     }
     try {
       const res = await enablePushNotifications();
       setNotifPerm('granted');
+      setNotifOn(true);
       ringtone.playMessageBell();
       onToast?.(res.message, 'success');
     } catch (err) {
       setNotifPerm(getNotificationPermission());
+      setNotifOn(getNotificationPref());
       onToast?.(err.message || 'Could not enable notifications.', 'error');
     }
   };
@@ -113,23 +120,23 @@ const Sidebar = ({
               type="button"
               onClick={handleBellClick}
               className={`p-2 rounded-full transition ${
-                notifPerm === 'granted'
+                notifPerm === 'granted' && notifOn
                   ? 'text-theme-accent hover:bg-theme-hover/50'
                   : 'text-theme-muted hover:text-theme-accent hover:bg-theme-hover/50'
               }`}
               title={
-                notifPerm === 'granted'
-                  ? 'Notifications & bell active'
-                  : 'Enable phone notifications & bell'
+                notifPerm === 'granted' && notifOn
+                  ? 'Notifications on (tap to mute)'
+                  : 'Turn on notifications & bell'
               }
               aria-label={
-                notifPerm === 'granted'
-                  ? 'Notifications active'
-                  : 'Enable notifications'
+                notifPerm === 'granted' && notifOn
+                  ? 'Turn off notifications'
+                  : 'Turn on notifications'
               }
             >
-              {notifPerm === 'denied' ? (
-                <BellOff className="w-4 h-4 text-theme-danger" />
+              {notifPerm === 'denied' || (notifPerm === 'granted' && !notifOn) ? (
+                <BellOff className={`w-4 h-4 ${notifPerm === 'denied' ? 'text-theme-danger' : ''}`} />
               ) : (
                 <Bell className="w-4 h-4" />
               )}

@@ -11,6 +11,7 @@ import {
   showLocalNotification,
   isNotificationSupported,
   getNotificationPermission,
+  areNotificationsActive,
 } from '../utils/notifications';
 import NotificationPromptModal from '../components/NotificationPromptModal';
 import Sidebar from '../components/Sidebar';
@@ -267,7 +268,7 @@ const Home = ({ onToast }) => {
       ingestMessage(msg);
       const isIncoming = msg.sender !== user?._id;
       const isDifferentChat = selectedPeerRef.current?._id !== msg.sender;
-      if (isIncoming && (isDifferentChat || document.hidden)) {
+      if (isIncoming && areNotificationsActive() && (isDifferentChat || document.hidden)) {
         ringtone.playMessageBell();
         if (document.hidden) {
           const senderName =
@@ -283,7 +284,7 @@ const Home = ({ onToast }) => {
       const senderId = typeof msg.sender === 'object' ? msg.sender?._id : msg.sender;
       const isIncoming = senderId !== user?._id;
       const isDifferentGroup = selectedGroupRef.current?._id !== msg.group;
-      if (isIncoming && (isDifferentGroup || document.hidden)) {
+      if (isIncoming && areNotificationsActive() && (isDifferentGroup || document.hidden)) {
         ringtone.playMessageBell();
         if (document.hidden) {
           const grpName = groups.find((g) => g._id === msg.group)?.name || 'Group message';

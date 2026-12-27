@@ -1,5 +1,29 @@
 import { notificationsAPI } from '../api/client';
 
+const PREF_KEY = 'pulsechat_notif_enabled';
+
+export const getNotificationPref = () => {
+  try {
+    const val = localStorage.getItem(PREF_KEY);
+    if (val === '0') return false;
+    if (val === '1') return true;
+  } catch (_err) {
+    // ignore storage errors
+  }
+  return getNotificationPermission() === 'granted';
+};
+
+export const setNotificationPref = (enabled) => {
+  try {
+    localStorage.setItem(PREF_KEY, enabled ? '1' : '0');
+  } catch (_err) {
+    // ignore
+  }
+};
+
+export const areNotificationsActive = () =>
+  isNotificationSupported() && Notification.permission === 'granted' && getNotificationPref();
+
 const urlBase64ToUint8Array = (base64String) => {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -60,8 +84,10 @@ export const enablePushNotifications = async () => {
   }
 
   const reg = await registerServiceWorker();
+  setNotificationPref(true);
+
   if (!reg || !isPushSupported()) {
-    return { mode: 'local', message: 'In-app & background tab alerts enabled.' };
+    return { mode: 'local', message: 'Notifications & bell enabled!' };
   }
 
   const { data } = await notificationsAPI.vapidPublicKey();
@@ -85,6 +111,7 @@ export const enablePushNotifications = async () => {
 };
 
 export const disablePushNotifications = async () => {
+  setNotificationPref(false);
   const sub = await getExistingSubscription();
   const endpoint = sub?.endpoint;
   if (sub) {
@@ -96,12 +123,12 @@ export const disablePushNotifications = async () => {
 
 /**
  * Silently ensures the browser's push subscription stays registered and synced with MongoDB
- * whenever the user reopens PulseChat with Notification permission already granted.
+ * whenever the user reopens PulseChat with notifications enabled.
  */
 export const syncPushSubscriptionIfGranted = async () => {
   try {
-    if (!isNotificationSupported() || Notification.permission !== 'granted') {
-      return { synced: false, mode: 'none' };
+    if (!areNotificationsActive()) {
+      return { synced: false, mode: 'disabled' };
     }
     const reg = await registerServiceWorker();
     if (!reg || !isPushSupported()) {
@@ -132,8 +159,9 @@ export const syncPushSubscriptionIfGranted = async () => {
 /**
  * Fallback local OS notification when the tab is hidden and Web Push isn't subscribed yet.
  */
-export const showLocalNotification = (title, body, isCall = false) => {
+export const showLocalNotification = (title, body, isCall = false, force = false) => {
   if (!isNotificationSupported() || Notification.permission !== 'granted') return;
+  if (!force && !getNotificationPref()) return;
   try {
     const n = new Notification(title, {
       body,
