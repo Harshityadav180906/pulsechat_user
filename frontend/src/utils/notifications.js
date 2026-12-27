@@ -68,7 +68,7 @@ export const enablePushNotifications = async () => {
   if (!data?.enabled || !data?.publicKey) {
     return {
       mode: 'local',
-      message: 'Browser alerts enabled (add VAPID keys on Render for locked-phone push).',
+      message: 'Notifications & bell enabled!',
     };
   }
 

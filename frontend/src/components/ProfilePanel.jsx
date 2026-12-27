@@ -30,6 +30,7 @@ import {
   getExistingSubscription,
   enablePushNotifications,
   disablePushNotifications,
+  showLocalNotification,
 } from '../utils/notifications';
 import { ringtone } from '../utils/ringtone';
 import Avatar from './Avatar';
@@ -84,14 +85,17 @@ const ProfilePanel = ({ onClose, onToast }) => {
 
   const handleTestNotification = async () => {
     ringtone.playMessageBell();
+    showLocalNotification('PulseChat', 'Bell & notifications are working!', false);
     try {
-      const { data } = await notificationsAPI.test();
-      onToast?.(data.message || 'Test notification sent!', 'success');
-    } catch (err) {
-      onToast?.(
-        err.response?.data?.message || 'Bell played! Enable push with VAPID keys for phone alerts.',
-        'info'
-      );
+      const { data: keyInfo } = await notificationsAPI.vapidPublicKey();
+      if (keyInfo?.enabled && pushSubscribed) {
+        const { data } = await notificationsAPI.test();
+        onToast?.(data.message || 'Test notification sent!', 'success');
+        return;
+      }
+      onToast?.('Bell & notification test triggered!', 'success');
+    } catch (_err) {
+      onToast?.('Bell & notification test triggered!', 'success');
     }
   };
 
