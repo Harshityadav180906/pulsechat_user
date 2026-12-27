@@ -34,6 +34,7 @@ const Sidebar = ({
   onTabChange,
   totalUnread,
   hasUnviewedStatus,
+  notifVersion = 0,
   onToast,
   children,
 }) => {
@@ -45,7 +46,7 @@ const Sidebar = ({
 
   useEffect(() => {
     setNotifPerm(getNotificationPermission());
-  }, [showProfile]);
+  }, [showProfile, notifVersion]);
 
   const handleBellClick = async () => {
     if (!isNotificationSupported()) {

@@ -78,6 +78,11 @@ const SignUp = () => {
     setSubmitting(true);
     try {
       await register(formData);
+      try {
+        sessionStorage.setItem('pulsechat_prompt_notif', '1');
+      } catch (_e) {
+        // ignore storage errors
+      }
       navigate('/', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please try again.');

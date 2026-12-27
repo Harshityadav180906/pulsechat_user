@@ -5,7 +5,13 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
 import { ringtone } from '../utils/ringtone';
-import { registerServiceWorker, showLocalNotification } from '../utils/notifications';
+import {
+  registerServiceWorker,
+  showLocalNotification,
+  isNotificationSupported,
+  getNotificationPermission,
+} from '../utils/notifications';
+import NotificationPromptModal from '../components/NotificationPromptModal';
 import Sidebar from '../components/Sidebar';
 import ChatList from '../components/ChatList';
 import ChatWindow from '../components/ChatWindow';
@@ -48,6 +54,8 @@ const Home = ({ onToast }) => {
   const [loadingStatuses, setLoadingStatuses] = useState(false);
   const [showUploader, setShowUploader] = useState(false);
   const [viewingStory, setViewingStory] = useState(null);
+  const [showNotifPrompt, setShowNotifPrompt] = useState(false);
+  const [notifVersion, setNotifVersion] = useState(0);
 
   const selectedPeerRef = useRef(null);
   const selectedGroupRef = useRef(null);
@@ -98,6 +106,17 @@ const Home = ({ onToast }) => {
     loadGroups();
     loadStatuses();
     registerServiceWorker();
+
+    try {
+      if (sessionStorage.getItem('pulsechat_prompt_notif') === '1') {
+        sessionStorage.removeItem('pulsechat_prompt_notif');
+        if (isNotificationSupported() && getNotificationPermission() === 'default') {
+          setShowNotifPrompt(true);
+        }
+      }
+    } catch (_err) {
+      // ignore storage errors
+    }
   }, [loadConversations, loadGroups, loadStatuses]);
 
   const openChat = useCallback(
@@ -438,6 +457,7 @@ const Home = ({ onToast }) => {
             onTabChange={setActiveTab}
             totalUnread={totalUnread}
             hasUnviewedStatus={hasUnviewedStatus}
+            notifVersion={notifVersion}
             onToast={onToast}
           >
             {activeTab === 'chats' && (
@@ -587,6 +607,18 @@ const Home = ({ onToast }) => {
           onClose={() => setViewingStory(null)}
           onDeleted={loadStatuses}
           onViewed={loadStatuses}
+          onToast={onToast}
+        />
+      )}
+
+      {/* Post-Signup Notification & Bell Prompt */}
+      {showNotifPrompt && (
+        <NotificationPromptModal
+          onClose={() => {
+            setNotifVersion((v) => v + 1);
+            setShowNotifPrompt(false);
+          }}
+          onEnabled={() => setNotifVersion((v) => v + 1)}
           onToast={onToast}
         />
       )}
