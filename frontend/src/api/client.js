@@ -1,0 +1,59 @@
+import axios from 'axios';
+
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+export const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL || API_BASE_URL || window.location.origin).replace(/\/$/, '');
+
+const api = axios.create({
+  baseURL: `${API_BASE_URL}/api`,
+  timeout: 30000,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('pulsechat_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+/**
+ * Resolves a stored media URL (/uploads/...) against the backend origin when configured.
+ */
+export const getMediaUrl = (url) => {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('blob:') || url.startsWith('data:')) {
+    return url;
+  }
+  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
+export const authAPI = {
+  register: (formData) => api.post('/auth/register', formData),
+  login: (payload) => api.post('/auth/login', payload),
+  me: () => api.get('/auth/me'),
+  changePassword: (payload) => api.put('/auth/password', payload),
+};
+
+export const usersAPI = {
+  search: (query = '') => api.get('/users', { params: { search: query } }),
+  relationship: (userId) => api.get(`/users/${userId}/relationship`),
+  follow: (userId) => api.post(`/users/${userId}/follow`),
+  unfollow: (userId) => api.post(`/users/${userId}/unfollow`),
+};
+
+export const messagesAPI = {
+  conversations: () => api.get('/messages/conversations'),
+  history: (userId) => api.get(`/messages/${userId}`),
+  sendText: (receiverId, text) => api.post('/messages', { receiverId, text }),
+  sendMedia: (formData) => api.post('/messages', formData),
+  markRead: (userId) => api.post(`/messages/${userId}/read`),
+};
+
+export const statusAPI = {
+  list: () => api.get('/status'),
+  create: (formData) => api.post('/status', formData),
+  markViewed: (statusId) => api.post(`/status/${statusId}/view`),
+  remove: (statusId) => api.delete(`/status/${statusId}`),
+};
+
+export default api;
