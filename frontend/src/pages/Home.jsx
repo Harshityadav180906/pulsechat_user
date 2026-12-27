@@ -7,6 +7,7 @@ import { useCall } from '../context/CallContext';
 import { ringtone } from '../utils/ringtone';
 import {
   registerServiceWorker,
+  syncPushSubscriptionIfGranted,
   showLocalNotification,
   isNotificationSupported,
   getNotificationPermission,
@@ -105,7 +106,7 @@ const Home = ({ onToast }) => {
     loadConversations();
     loadGroups();
     loadStatuses();
-    registerServiceWorker();
+    registerServiceWorker().then(() => syncPushSubscriptionIfGranted());
 
     try {
       if (sessionStorage.getItem('pulsechat_prompt_notif') === '1') {

@@ -95,6 +95,41 @@ export const disablePushNotifications = async () => {
 };
 
 /**
+ * Silently ensures the browser's push subscription stays registered and synced with MongoDB
+ * whenever the user reopens PulseChat with Notification permission already granted.
+ */
+export const syncPushSubscriptionIfGranted = async () => {
+  try {
+    if (!isNotificationSupported() || Notification.permission !== 'granted') {
+      return { synced: false, mode: 'none' };
+    }
+    const reg = await registerServiceWorker();
+    if (!reg || !isPushSupported()) {
+      return { synced: false, mode: 'local' };
+    }
+
+    const { data } = await notificationsAPI.vapidPublicKey();
+    if (!data?.enabled || !data?.publicKey) {
+      return { synced: false, mode: 'no-vapid' };
+    }
+
+    let subscription = await reg.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(data.publicKey),
+      });
+    }
+
+    await notificationsAPI.subscribe(subscription.toJSON());
+    return { synced: true, mode: 'push' };
+  } catch (err) {
+    console.warn('Silent push sync skipped:', err.message);
+    return { synced: false, mode: 'error' };
+  }
+};
+
+/**
  * Fallback local OS notification when the tab is hidden and Web Push isn't subscribed yet.
  */
 export const showLocalNotification = (title, body, isCall = false) => {

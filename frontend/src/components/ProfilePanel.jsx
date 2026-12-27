@@ -30,6 +30,7 @@ import {
   getExistingSubscription,
   enablePushNotifications,
   disablePushNotifications,
+  syncPushSubscriptionIfGranted,
   showLocalNotification,
 } from '../utils/notifications';
 import { ringtone } from '../utils/ringtone';
@@ -58,7 +59,16 @@ const ProfilePanel = ({ onClose, onToast }) => {
 
   useEffect(() => {
     refreshUser?.();
-    getExistingSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
+    const perm = getNotificationPermission();
+    setNotifPerm(perm);
+    if (perm === 'granted') {
+      syncPushSubscriptionIfGranted().then((res) => {
+        if (res.synced) setPushSubscribed(true);
+        else getExistingSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
+      });
+    } else {
+      getExistingSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
+    }
   }, [refreshUser]);
 
   const handleToggleNotifications = async () => {
@@ -380,12 +390,12 @@ const ProfilePanel = ({ onClose, onToast }) => {
                   disabled={notifBusy}
                   onClick={handleToggleNotifications}
                   className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 disabled:opacity-50 ${
-                    pushSubscribed
+                    pushSubscribed || notifPerm === 'granted'
                       ? 'bg-theme-primary justify-end'
                       : 'bg-theme-borderStrong justify-start'
                   }`}
-                  title={pushSubscribed ? 'Disable push notifications' : 'Sync push notifications'}
-                  aria-label={pushSubscribed ? 'Disable push notifications' : 'Sync push notifications'}
+                  title={pushSubscribed ? 'Disable push notifications' : 'Notifications enabled'}
+                  aria-label={pushSubscribed ? 'Disable push notifications' : 'Notifications enabled'}
                 >
                   <span className="w-5 h-5 rounded-full bg-white shadow" />
                 </button>
