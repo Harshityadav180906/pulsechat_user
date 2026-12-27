@@ -1,0 +1,18 @@
+{
+  "name": "PulseChat",
+  "short_name": "PulseChat",
+  "description": "Real-time 1-on-1 & group messaging, 24h status, and voice/video calls.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#04111e",
+  "theme_color": "#0e6ddd",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

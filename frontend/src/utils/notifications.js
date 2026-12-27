@@ -1,0 +1,117 @@
+import { notificationsAPI } from '../api/client';
+
+const urlBase64ToUint8Array = (base64String) => {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+};
+
+export const isNotificationSupported = () =>
+  typeof window !== 'undefined' && 'Notification' in window;
+
+export const isPushSupported = () =>
+  isNotificationSupported() && 'serviceWorker' in navigator && 'PushManager' in window;
+
+export const getNotificationPermission = () =>
+  isNotificationSupported() ? Notification.permission : 'unsupported';
+
+export const registerServiceWorker = async () => {
+  if (!('serviceWorker' in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    return reg;
+  } catch (err) {
+    console.warn('Service worker registration failed:', err);
+    return null;
+  }
+};
+
+export const getExistingSubscription = async () => {
+  if (!isPushSupported()) return null;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  } catch (_err) {
+    return null;
+  }
+};
+
+/**
+ * Requests notification permission, subscribes to Web Push if VAPID is enabled on backend,
+ * and saves the subscription to MongoDB for phone/desktop push delivery.
+ */
+export const enablePushNotifications = async () => {
+  if (!isNotificationSupported()) {
+    throw new Error('This browser does not support notifications.');
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    throw new Error(
+      permission === 'denied'
+        ? 'Notifications are blocked in your browser/phone settings.'
+        : 'Notification permission was dismissed.'
+    );
+  }
+
+  const reg = await registerServiceWorker();
+  if (!reg || !isPushSupported()) {
+    return { mode: 'local', message: 'In-app & background tab alerts enabled.' };
+  }
+
+  const { data } = await notificationsAPI.vapidPublicKey();
+  if (!data?.enabled || !data?.publicKey) {
+    return {
+      mode: 'local',
+      message: 'Browser alerts enabled (add VAPID keys on Render for locked-phone push).',
+    };
+  }
+
+  let subscription = await reg.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(data.publicKey),
+    });
+  }
+
+  await notificationsAPI.subscribe(subscription.toJSON());
+  return { mode: 'push', message: 'Phone & desktop push notifications enabled!' };
+};
+
+export const disablePushNotifications = async () => {
+  const sub = await getExistingSubscription();
+  const endpoint = sub?.endpoint;
+  if (sub) {
+    await sub.unsubscribe().catch(() => {});
+  }
+  await notificationsAPI.unsubscribe(endpoint).catch(() => {});
+  return true;
+};
+
+/**
+ * Fallback local OS notification when the tab is hidden and Web Push isn't subscribed yet.
+ */
+export const showLocalNotification = (title, body, isCall = false) => {
+  if (!isNotificationSupported() || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, {
+      body,
+      icon: '/icon.svg',
+      tag: isCall ? 'pulsechat-call' : 'pulsechat-msg',
+      renotify: true,
+      requireInteraction: isCall,
+    });
+    n.onclick = () => {
+      window.focus();
+      n.close();
+    };
+  } catch (_err) {
+    // Some mobile browsers require ServiceWorkerRegistration.showNotification
+  }
+};

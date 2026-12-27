@@ -16,6 +16,7 @@ import {
   getRelationship,
 } from '../utils/followHelper.js';
 import { emitToUser, isUserOnline } from '../socket/index.js';
+import { sendPushToUser } from '../utils/push.js';
 
 const router = express.Router();
 
@@ -217,6 +218,18 @@ router.post('/', requireAuth, (req, res, next) => {
     // Push to receiver's active sockets AND sender's other tabs
     emitToUser(io, receiverId, 'message:new', payload);
     emitToUser(io, req.user._id.toString(), 'message:new', payload);
+
+    // Send Web Push notification to receiver's phone/browser
+    const previewBody =
+      trimmedText || (mediaType === 'image' ? 'Sent a photo' : mediaType === 'video' ? 'Sent a video' : 'New message');
+    sendPushToUser(receiverId, {
+      kind: 'message',
+      title: req.user.name,
+      body: previewBody,
+      tag: `dm-${req.user._id}`,
+      peerId: req.user._id.toString(),
+      url: '/',
+    }).catch(() => {});
 
     return res.status(201).json({ message: payload });
   } catch (error) {

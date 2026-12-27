@@ -74,6 +74,20 @@ class RingtonePlayer {
     this.timer = setInterval(pulse, 3000);
   }
 
+  /**
+   * Short crisp bell chime played when a new 1-on-1 or group chat message arrives.
+   */
+  playMessageBell() {
+    try {
+      this._playTone(880, 1318.5, 160, 0.065);
+      setTimeout(() => {
+        this._playTone(1174.66, 1760, 220, 0.055);
+      }, 110);
+    } catch (_err) {
+      // ignore if autoplay blocked before user gesture
+    }
+  }
+
   stop() {
     this.isPlaying = false;
     if (this.timer) {

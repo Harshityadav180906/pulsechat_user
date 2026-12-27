@@ -18,11 +18,20 @@ import {
   ChevronUp,
   Sun,
   Moon,
+  Bell,
+  BellOff,
 } from 'lucide-react';
-import { authAPI } from '../api/client';
+import { authAPI, notificationsAPI } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useTheme } from '../context/ThemeContext';
+import {
+  getNotificationPermission,
+  getExistingSubscription,
+  enablePushNotifications,
+  disablePushNotifications,
+} from '../utils/notifications';
+import { ringtone } from '../utils/ringtone';
 import Avatar from './Avatar';
 
 const ProfilePanel = ({ onClose, onToast }) => {
@@ -41,9 +50,50 @@ const ProfilePanel = ({ onClose, onToast }) => {
   const [pwdError, setPwdError] = useState('');
   const [savingPwd, setSavingPwd] = useState(false);
 
+  // Notifications & bell state
+  const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [notifBusy, setNotifBusy] = useState(false);
+
   useEffect(() => {
     refreshUser?.();
+    getExistingSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
   }, [refreshUser]);
+
+  const handleToggleNotifications = async () => {
+    setNotifBusy(true);
+    try {
+      if (notifPerm === 'granted' && pushSubscribed) {
+        await disablePushNotifications();
+        setPushSubscribed(false);
+        onToast?.('Phone push notifications disabled for this device.', 'info');
+      } else {
+        const res = await enablePushNotifications();
+        setNotifPerm('granted');
+        setPushSubscribed(res.mode === 'push');
+        ringtone.playMessageBell();
+        onToast?.(res.message, 'success');
+      }
+    } catch (err) {
+      setNotifPerm(getNotificationPermission());
+      onToast?.(err.message || 'Could not update notifications.', 'error');
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    ringtone.playMessageBell();
+    try {
+      const { data } = await notificationsAPI.test();
+      onToast?.(data.message || 'Test notification sent!', 'success');
+    } catch (err) {
+      onToast?.(
+        err.response?.data?.message || 'Bell played! Enable push with VAPID keys for phone alerts.',
+        'info'
+      );
+    }
+  };
 
   const resetPasswordForm = () => {
     setCurrentPassword('');
@@ -271,7 +321,7 @@ const ProfilePanel = ({ onClose, onToast }) => {
         )}
 
         {/* Appearance / Theme Toggle */}
-        <div className="mt-2.5 bg-theme-surface border-y border-theme-border">
+        <div className="mt-2.5 bg-theme-surface border-y border-theme-border divide-y divide-theme-border/70">
           <button
             type="button"
             onClick={toggleTheme}
@@ -295,6 +345,59 @@ const ProfilePanel = ({ onClose, onToast }) => {
               <span className="w-5 h-5 rounded-full bg-white shadow" />
             </span>
           </button>
+
+          {/* Phone Notifications & Bell */}
+          <div className="px-5 py-3.5 space-y-2.5">
+            <button
+              type="button"
+              disabled={notifBusy || notifPerm === 'unsupported'}
+              onClick={handleToggleNotifications}
+              className="w-full flex items-center gap-4 text-left disabled:opacity-50"
+            >
+              <div className="w-9 h-9 rounded-full bg-theme-primary/15 text-theme-accent flex items-center justify-center shrink-0">
+                {notifPerm === 'denied' ? (
+                  <BellOff className="w-4 h-4 text-theme-danger" />
+                ) : (
+                  <Bell className="w-4 h-4" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-theme-text">Notifications &amp; Bell</p>
+                <p className="text-xs text-theme-muted">
+                  {notifPerm === 'unsupported'
+                    ? 'Not supported in this browser'
+                    : notifPerm === 'denied'
+                    ? 'Blocked — enable in browser/phone settings'
+                    : pushSubscribed
+                    ? 'Active for calls & chats on this device'
+                    : notifPerm === 'granted'
+                    ? 'Browser bell active (tap to sync push)'
+                    : 'Tap to enable phone alerts & call bell'}
+                </p>
+              </div>
+              <span
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+                  pushSubscribed || notifPerm === 'granted'
+                    ? 'bg-theme-primary justify-end'
+                    : 'bg-theme-borderStrong justify-start'
+                }`}
+                aria-hidden="true"
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow" />
+              </span>
+            </button>
+
+            {notifPerm === 'granted' && (
+              <button
+                type="button"
+                onClick={handleTestNotification}
+                className="ml-[52px] px-3 py-1.5 rounded-lg bg-theme-primary/15 hover:bg-theme-primary/25 text-xs font-medium text-theme-accent inline-flex items-center gap-1.5 transition"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                <span>Test bell &amp; phone notification</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Change Password section */}

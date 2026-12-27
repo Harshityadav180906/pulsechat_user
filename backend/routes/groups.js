@@ -12,6 +12,7 @@ import {
 import { getPublicFileUrl, deleteStoredFile } from '../utils/storage.js';
 import { isValidObjectId, getAllowedPeerIds } from '../utils/followHelper.js';
 import { emitToUser, emitToUsers } from '../socket/index.js';
+import { sendPushToUsers } from '../utils/push.js';
 
 const router = express.Router();
 
@@ -471,7 +472,7 @@ router.post(
         return res.status(400).json({ message: 'Invalid group ID.' });
       }
 
-      const group = await Group.findById(groupId).select('members').lean();
+      const group = await Group.findById(groupId).select('name members').lean();
       if (!group) {
         if (uploadedUrl) await deleteStoredFile(uploadedUrl);
         return res.status(404).json({ message: 'Group not found.' });
@@ -511,6 +512,19 @@ router.post(
 
       // Broadcast STRICTLY to current group members
       emitToUsers(req.app.get('io'), group.members, 'group:message:new', populated);
+
+      // Push notification to all other members of the group
+      const otherMembers = group.members.filter((m) => m.toString() !== req.user._id.toString());
+      const previewBody =
+        trimmedText || (mediaType === 'image' ? 'Sent a photo' : mediaType === 'video' ? 'Sent a video' : 'New message');
+      sendPushToUsers(otherMembers, {
+        kind: 'group',
+        title: `${group.name}`,
+        body: `${req.user.name}: ${previewBody}`,
+        tag: `group-${groupId}`,
+        groupId,
+        url: '/',
+      }).catch(() => {});
 
       return res.status(201).json({ message: populated });
     } catch (error) {

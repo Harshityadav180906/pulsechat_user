@@ -7,12 +7,27 @@ import {
   canUsersCommunicate,
   isValidObjectId,
 } from '../utils/followHelper.js';
+import { sendPushToUser, sendPushToUsers } from '../utils/push.js';
 
 // Map<userIdString, Set<socketIdString>>
 const onlineUsers = new Map();
 
 // Map<callId, { callerId, calleeId, callType }>
 const activeCalls = new Map();
+
+// Map<calleeUserId, { from, caller, offer, callType, createdAt, timer }>
+// Stores incoming calls placed while the callee was offline/backgrounded so they pop up on reconnect
+const pendingOfflineCalls = new Map();
+const PENDING_CALL_TTL_MS = 60 * 1000;
+
+const clearPendingCall = (calleeId) => {
+  const key = calleeId?.toString();
+  const entry = pendingOfflineCalls.get(key);
+  if (entry) {
+    clearTimeout(entry.timer);
+    pendingOfflineCalls.delete(key);
+  }
+};
 
 const getCallKey = (userA, userB) => [userA.toString(), userB.toString()].sort().join(':');
 
@@ -120,6 +135,22 @@ export const registerSocketHandlers = (io) => {
       socket.broadcast.emit('presence:update', { userId, online: true });
     }
 
+    // If someone called this user while their phone was offline/locked, deliver the ringing modal now
+    const pendingCall = pendingOfflineCalls.get(userId);
+    if (pendingCall && Date.now() - pendingCall.createdAt < PENDING_CALL_TTL_MS) {
+      clearPendingCall(userId);
+      setTimeout(() => {
+        if (isUserOnline(userId)) {
+          emitToUser(io, userId, 'call:incoming', {
+            from: pendingCall.from,
+            caller: pendingCall.caller,
+            offer: pendingCall.offer,
+            callType: pendingCall.callType,
+          });
+        }
+      }, 250);
+    }
+
     // =========================================================================
     // MESSAGING EVENTS (strictly follow-gated on every event)
     // =========================================================================
@@ -156,6 +187,16 @@ export const registerSocketHandlers = (io) => {
         const payload = message.toObject();
         emitToUser(io, to, 'message:new', payload);
         emitToUser(io, userId, 'message:new', payload);
+
+        // Send Web Push notification to recipient's phone/browser
+        sendPushToUser(to, {
+          kind: 'message',
+          title: socket.userProfile?.name || 'New message',
+          body: trimmed,
+          tag: `dm-${userId}`,
+          peerId: userId,
+          url: '/',
+        }).catch(() => {});
 
         ack?.({ ok: true, message: payload });
       } catch (err) {
@@ -214,7 +255,7 @@ export const registerSocketHandlers = (io) => {
           return ack?.({ ok: false, message: 'Invalid group ID.' });
         }
 
-        const group = await Group.findById(groupId).select('members').lean();
+        const group = await Group.findById(groupId).select('name members').lean();
         if (!group) {
           return ack?.({ ok: false, message: 'Group not found.' });
         }
@@ -254,6 +295,18 @@ export const registerSocketHandlers = (io) => {
           .lean();
 
         emitToUsers(io, group.members, 'group:message:new', populated);
+
+        // Send Web Push notification to all other group members
+        const otherMembers = group.members.filter((m) => m.toString() !== userId);
+        sendPushToUsers(otherMembers, {
+          kind: 'group',
+          title: group.name || 'Group message',
+          body: `${socket.userProfile?.name || 'Someone'}: ${trimmed}`,
+          tag: `group-${groupId}`,
+          groupId,
+          url: '/',
+        }).catch(() => {});
+
         ack?.({ ok: true, message: populated });
       } catch (err) {
         console.error('socket group:message:send error:', err);
@@ -301,9 +354,8 @@ export const registerSocketHandlers = (io) => {
           return ack?.({ ok: false, code: 'FOLLOW_REQUIRED', message: GATE_ERROR_MESSAGE });
         }
 
-        if (!isUserOnline(to)) {
-          return ack?.({ ok: false, code: 'OFFLINE', message: 'User is currently offline.' });
-        }
+        const normalizedType = callType === 'video' ? 'video' : 'audio';
+        const key = getCallKey(userId, to);
 
         // Reject if target is already in a call with someone else
         const targetBusy = Array.from(activeCalls.values()).some(
@@ -313,18 +365,63 @@ export const registerSocketHandlers = (io) => {
           return ack?.({ ok: false, code: 'BUSY', message: 'User is on another call.' });
         }
 
-        const normalizedType = callType === 'video' ? 'video' : 'audio';
-        const key = getCallKey(userId, to);
+        const recipientOnline = isUserOnline(to);
         activeCalls.set(key, { callerId: userId, calleeId: to, callType: normalizedType });
 
-        emitToUser(io, to, 'call:incoming', {
-          from: userId,
-          caller: socket.userProfile,
-          offer,
+        // Always send high-priority phone push notification (works even when offline/screen locked)
+        const pushResult = await sendPushToUser(to, {
+          kind: 'call',
           callType: normalizedType,
-        });
+          title: `Incoming ${normalizedType === 'video' ? 'Video' : 'Voice'} Call`,
+          body: `${socket.userProfile?.name || 'Someone'} is calling you...`,
+          tag: `call-${userId}`,
+          peerId: userId,
+          url: '/',
+        }).catch(() => ({ sent: 0 }));
 
-        ack?.({ ok: true });
+        if (recipientOnline) {
+          emitToUser(io, to, 'call:incoming', {
+            from: userId,
+            caller: socket.userProfile,
+            offer,
+            callType: normalizedType,
+          });
+          return ack?.({ ok: true });
+        }
+
+        // If recipient is offline, queue the offer for 60s so tapping the push notification opens Accept/Decline
+        if (pushResult?.sent > 0) {
+          clearPendingCall(to);
+          const timer = setTimeout(() => {
+            pendingOfflineCalls.delete(to);
+            activeCalls.delete(key);
+            emitToUser(io, userId, 'call:ended', {
+              by: to,
+              peerId: to,
+              reason: 'no_answer',
+              message: 'No answer.',
+            });
+          }, PENDING_CALL_TTL_MS);
+
+          pendingOfflineCalls.set(to, {
+            from: userId,
+            caller: socket.userProfile,
+            offer,
+            callType: normalizedType,
+            createdAt: Date.now(),
+            timer,
+          });
+
+          return ack?.({ ok: true, ringingOffline: true });
+        }
+
+        // Truly unreachable: offline AND no registered push device
+        activeCalls.delete(key);
+        return ack?.({
+          ok: false,
+          code: 'OFFLINE',
+          message: 'User is offline and has not enabled notifications yet.',
+        });
       } catch (err) {
         console.error('socket call:offer error:', err);
         ack?.({ ok: false, message: 'Could not start call.' });
@@ -375,6 +472,7 @@ export const registerSocketHandlers = (io) => {
     socket.on('call:decline', ({ to, reason = 'declined' } = {}) => {
       if (!isValidObjectId(to)) return;
       activeCalls.delete(getCallKey(userId, to));
+      clearPendingCall(userId);
       emitToUser(io, to, 'call:declined', {
         from: userId,
         reason,
@@ -384,6 +482,7 @@ export const registerSocketHandlers = (io) => {
     socket.on('call:end', ({ to, reason = 'ended' } = {}) => {
       if (!isValidObjectId(to)) return;
       activeCalls.delete(getCallKey(userId, to));
+      clearPendingCall(to);
       emitToUser(io, to, 'call:ended', {
         by: userId,
         peerId: to,

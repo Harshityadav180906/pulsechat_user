@@ -4,6 +4,8 @@ import { messagesAPI, statusAPI, groupsAPI } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
+import { ringtone } from '../utils/ringtone';
+import { registerServiceWorker, showLocalNotification } from '../utils/notifications';
 import Sidebar from '../components/Sidebar';
 import ChatList from '../components/ChatList';
 import ChatWindow from '../components/ChatWindow';
@@ -95,6 +97,7 @@ const Home = ({ onToast }) => {
     loadConversations();
     loadGroups();
     loadStatuses();
+    registerServiceWorker();
   }, [loadConversations, loadGroups, loadStatuses]);
 
   const openChat = useCallback(
@@ -240,8 +243,37 @@ const Home = ({ onToast }) => {
   useEffect(() => {
     if (!socket) return undefined;
 
-    const handleNewMessage = (msg) => ingestMessage(msg);
-    const handleGroupMessage = (msg) => ingestGroupMessage(msg);
+    const handleNewMessage = (msg) => {
+      ingestMessage(msg);
+      const isIncoming = msg.sender !== user?._id;
+      const isDifferentChat = selectedPeerRef.current?._id !== msg.sender;
+      if (isIncoming && (isDifferentChat || document.hidden)) {
+        ringtone.playMessageBell();
+        if (document.hidden) {
+          const senderName =
+            conversations.find((c) => c.peer._id === msg.sender)?.peer?.name || 'New message';
+          const body =
+            msg.text || (msg.type === 'image' ? 'Sent a photo' : msg.type === 'video' ? 'Sent a video' : 'New message');
+          showLocalNotification(senderName, body, false);
+        }
+      }
+    };
+    const handleGroupMessage = (msg) => {
+      ingestGroupMessage(msg);
+      const senderId = typeof msg.sender === 'object' ? msg.sender?._id : msg.sender;
+      const isIncoming = senderId !== user?._id;
+      const isDifferentGroup = selectedGroupRef.current?._id !== msg.group;
+      if (isIncoming && (isDifferentGroup || document.hidden)) {
+        ringtone.playMessageBell();
+        if (document.hidden) {
+          const grpName = groups.find((g) => g._id === msg.group)?.name || 'Group message';
+          const senderName = typeof msg.sender === 'object' ? msg.sender?.name : 'Someone';
+          const body =
+            msg.text || (msg.type === 'image' ? 'Sent a photo' : msg.type === 'video' ? 'Sent a video' : 'New message');
+          showLocalNotification(grpName, `${senderName}: ${body}`, false);
+        }
+      }
+    };
 
     const handleGroupUpdated = ({ group }) => {
       if (group) handleGroupUpdatedLocal(group);
@@ -367,6 +399,9 @@ const Home = ({ onToast }) => {
     };
   }, [
     socket,
+    user?._id,
+    conversations,
+    groups,
     ingestMessage,
     ingestGroupMessage,
     handleGroupUpdatedLocal,

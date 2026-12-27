@@ -68,4 +68,11 @@ export const groupsAPI = {
   sendMedia: (groupId, formData) => api.post(`/groups/${groupId}/messages`, formData),
 };
 
+export const notificationsAPI = {
+  vapidPublicKey: () => api.get('/notifications/vapid-public-key'),
+  subscribe: (subscription) => api.post('/notifications/subscribe', { subscription }),
+  unsubscribe: (endpoint) => api.delete('/notifications/unsubscribe', { data: { endpoint } }),
+  test: () => api.post('/notifications/test'),
+};
+
 export default api;

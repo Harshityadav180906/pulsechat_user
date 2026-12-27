@@ -1,8 +1,25 @@
-import React, { useState } from 'react';
-import { MessageSquare, CircleDashed, Users, LogOut, Wifi, WifiOff, Sun, Moon } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  MessageSquare,
+  CircleDashed,
+  Users,
+  LogOut,
+  Wifi,
+  WifiOff,
+  Sun,
+  Moon,
+  Bell,
+  BellOff,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useTheme } from '../context/ThemeContext';
+import {
+  isNotificationSupported,
+  getNotificationPermission,
+  enablePushNotifications,
+} from '../utils/notifications';
+import { ringtone } from '../utils/ringtone';
 import Avatar from './Avatar';
 import ProfilePanel from './ProfilePanel';
 
@@ -24,6 +41,32 @@ const Sidebar = ({
   const { connected } = useSocket();
   const { isDark, toggleTheme } = useTheme();
   const [showProfile, setShowProfile] = useState(false);
+  const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+
+  useEffect(() => {
+    setNotifPerm(getNotificationPermission());
+  }, [showProfile]);
+
+  const handleBellClick = async () => {
+    if (!isNotificationSupported()) {
+      onToast?.('Your browser does not support push notifications.', 'error');
+      return;
+    }
+    if (notifPerm === 'granted') {
+      ringtone.playMessageBell();
+      onToast?.('Notifications & bell are active! Manage them in Profile.', 'info');
+      return;
+    }
+    try {
+      const res = await enablePushNotifications();
+      setNotifPerm('granted');
+      ringtone.playMessageBell();
+      onToast?.(res.message, 'success');
+    } catch (err) {
+      setNotifPerm(getNotificationPermission());
+      onToast?.(err.message || 'Could not enable notifications.', 'error');
+    }
+  };
 
   if (showProfile) {
     return (
@@ -64,10 +107,37 @@ const Sidebar = ({
         </button>
 
         <div className="flex items-center gap-0.5 shrink-0">
+          {notifPerm !== 'unsupported' && (
+            <button
+              type="button"
+              onClick={handleBellClick}
+              className={`p-2 rounded-full transition ${
+                notifPerm === 'granted'
+                  ? 'text-theme-accent hover:bg-theme-hover/50'
+                  : 'text-theme-muted hover:text-theme-accent hover:bg-theme-hover/50'
+              }`}
+              title={
+                notifPerm === 'granted'
+                  ? 'Notifications & bell active'
+                  : 'Enable phone notifications & bell'
+              }
+              aria-label={
+                notifPerm === 'granted'
+                  ? 'Notifications active'
+                  : 'Enable notifications'
+              }
+            >
+              {notifPerm === 'denied' ? (
+                <BellOff className="w-4 h-4 text-theme-danger" />
+              ) : (
+                <Bell className="w-4 h-4" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-2.5 rounded-full text-theme-muted hover:text-theme-accent hover:bg-theme-hover/50 transition"
+            className="p-2 rounded-full text-theme-muted hover:text-theme-accent hover:bg-theme-hover/50 transition"
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
@@ -76,7 +146,7 @@ const Sidebar = ({
           <button
             type="button"
             onClick={logout}
-            className="p-2.5 rounded-full text-theme-muted hover:text-theme-danger hover:bg-theme-danger/15 transition"
+            className="p-2 rounded-full text-theme-muted hover:text-theme-danger hover:bg-theme-danger/15 transition"
             title="Sign out"
             aria-label="Sign out"
           >

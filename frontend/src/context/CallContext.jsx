@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { useSocket } from './SocketContext';
 import { ringtone } from '../utils/ringtone';
+import { showLocalNotification } from '../utils/notifications';
 
 const CallContext = createContext(null);
 
@@ -313,6 +314,14 @@ export const CallProvider = ({ children, onToast }) => {
       setCallState('incoming');
       setStatusLabel(`Incoming ${incomingType === 'video' ? 'video' : 'voice'} call`);
       ringtone.startIncoming();
+
+      if (document.hidden) {
+        showLocalNotification(
+          `Incoming ${incomingType === 'video' ? 'Video' : 'Voice'} Call`,
+          `${caller?.name || 'Someone'} is calling you...`,
+          true
+        );
+      }
     };
 
     const handleAnswered = async ({ answer }) => {
