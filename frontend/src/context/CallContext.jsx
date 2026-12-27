@@ -31,6 +31,9 @@ export const CallProvider = ({ children, onToast }) => {
   const [peer, setPeer] = useState(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isCameraOff, setIsCameraOff] = useState(false);
+  const [isSpeakerOn, setIsSpeakerOn] = useState(true);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const [chatRequest, setChatRequest] = useState(null);
   const [duration, setDuration] = useState(0);
   const [statusLabel, setStatusLabel] = useState('');
   const [localStream, setLocalStream] = useState(null);
@@ -92,6 +95,8 @@ export const CallProvider = ({ children, onToast }) => {
     setRemoteStream(null);
     setIsMuted(false);
     setIsCameraOff(false);
+    setIsSpeakerOn(true);
+    setIsMinimized(false);
     setDuration(0);
     setStatusLabel('');
     setPeer(null);
@@ -297,6 +302,27 @@ export const CallProvider = ({ children, onToast }) => {
     setIsCameraOff(nextOff);
   }, [isCameraOff]);
 
+  const setAudioMode = useCallback((mode) => {
+    const wantSpeaker = mode === 'speaker';
+    setIsSpeakerOn(wantSpeaker);
+    onToast?.(
+      wantSpeaker ? 'Speaker mode on' : 'Phone earpiece mode on',
+      'info'
+    );
+  }, [onToast]);
+
+  const toggleSpeaker = useCallback(() => {
+    setAudioMode(isSpeakerOn ? 'phone' : 'speaker');
+  }, [isSpeakerOn, setAudioMode]);
+
+  const openMessageFromCall = useCallback(() => {
+    if (!peer?._id) return;
+    setIsMinimized(true);
+    setChatRequest({ peer, ts: Date.now() });
+  }, [peer]);
+
+  const clearChatRequest = useCallback(() => setChatRequest(null), []);
+
   // Listen to WebRTC signaling events on Socket.io
   useEffect(() => {
     if (!socket) return undefined;
@@ -398,6 +424,12 @@ export const CallProvider = ({ children, onToast }) => {
         peer,
         isMuted,
         isCameraOff,
+        isSpeakerOn,
+        isMinimized,
+        setIsMinimized,
+        chatRequest,
+        clearChatRequest,
+        openMessageFromCall,
         duration,
         statusLabel,
         localStream,
@@ -408,6 +440,8 @@ export const CallProvider = ({ children, onToast }) => {
         endCall,
         toggleMute,
         toggleCamera,
+        toggleSpeaker,
+        setAudioMode,
       }}
     >
       {children}

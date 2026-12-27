@@ -25,7 +25,7 @@ import PeopleList from '../components/PeopleList';
 const Home = ({ onToast }) => {
   const { user, gateMessage, refreshUser } = useAuth();
   const { socket } = useSocket();
-  const { startCall } = useCall();
+  const { startCall, chatRequest, clearChatRequest } = useCall();
 
   const [activeTab, setActiveTab] = useState('chats'); // 'chats' | 'status' | 'people'
   const [conversations, setConversations] = useState([]);
@@ -433,6 +433,14 @@ const Home = ({ onToast }) => {
     onToast,
     refreshUser,
   ]);
+
+  // Open the 1-on-1 chat window when user taps "Message" inside an active call
+  useEffect(() => {
+    if (chatRequest?.peer?._id) {
+      openChat(chatRequest.peer);
+      clearChatRequest?.();
+    }
+  }, [chatRequest, openChat, clearChatRequest]);
 
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
   const hasUnviewedStatus = contactStatuses.some((g) => g.hasUnviewed);
