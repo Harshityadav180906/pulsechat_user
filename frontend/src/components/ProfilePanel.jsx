@@ -347,13 +347,8 @@ const ProfilePanel = ({ onClose, onToast }) => {
           </button>
 
           {/* Phone Notifications & Bell */}
-          <div className="px-5 py-3.5 space-y-2.5">
-            <button
-              type="button"
-              disabled={notifBusy || notifPerm === 'unsupported'}
-              onClick={handleToggleNotifications}
-              className="w-full flex items-center gap-4 text-left disabled:opacity-50"
-            >
+          <div className="px-5 py-3.5 space-y-3">
+            <div className="flex items-center gap-4">
               <div className="w-9 h-9 rounded-full bg-theme-primary/15 text-theme-accent flex items-center justify-center shrink-0">
                 {notifPerm === 'denied' ? (
                   <BellOff className="w-4 h-4 text-theme-danger" />
@@ -363,40 +358,80 @@ const ProfilePanel = ({ onClose, onToast }) => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-theme-text">Notifications &amp; Bell</p>
-                <p className="text-xs text-theme-muted">
+                <p className="text-xs text-theme-muted leading-snug">
                   {notifPerm === 'unsupported'
-                    ? 'Not supported in this browser'
+                    ? 'On iPhone, tap Share → Add to Home Screen first to enable phone alerts.'
                     : notifPerm === 'denied'
-                    ? 'Blocked — enable in browser/phone settings'
+                    ? 'Blocked — tap the lock/info icon in your browser bar → Notifications → Allow.'
                     : pushSubscribed
-                    ? 'Active for calls & chats on this device'
+                    ? 'Active for calls & chats (even when offline).'
                     : notifPerm === 'granted'
-                    ? 'Browser bell active (tap to sync push)'
-                    : 'Tap to enable phone alerts & call bell'}
+                    ? 'Browser bell is allowed. Tap below to sync phone push.'
+                    : 'Allow alerts & bell sound for calls and messages.'}
                 </p>
               </div>
-              <span
-                className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
-                  pushSubscribed || notifPerm === 'granted'
-                    ? 'bg-theme-primary justify-end'
-                    : 'bg-theme-borderStrong justify-start'
-                }`}
-                aria-hidden="true"
-              >
-                <span className="w-5 h-5 rounded-full bg-white shadow" />
-              </span>
-            </button>
+              {notifPerm === 'granted' && (
+                <button
+                  type="button"
+                  disabled={notifBusy}
+                  onClick={handleToggleNotifications}
+                  className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 disabled:opacity-50 ${
+                    pushSubscribed
+                      ? 'bg-theme-primary justify-end'
+                      : 'bg-theme-borderStrong justify-start'
+                  }`}
+                  title={pushSubscribed ? 'Disable push notifications' : 'Sync push notifications'}
+                  aria-label={pushSubscribed ? 'Disable push notifications' : 'Sync push notifications'}
+                >
+                  <span className="w-5 h-5 rounded-full bg-white shadow" />
+                </button>
+              )}
+            </div>
 
-            {notifPerm === 'granted' && (
-              <button
-                type="button"
-                onClick={handleTestNotification}
-                className="ml-[52px] px-3 py-1.5 rounded-lg bg-theme-primary/15 hover:bg-theme-primary/25 text-xs font-medium text-theme-accent inline-flex items-center gap-1.5 transition"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                <span>Test bell &amp; phone notification</span>
-              </button>
-            )}
+            <div className="pl-[52px] flex flex-wrap items-center gap-2">
+              {notifPerm !== 'granted' && notifPerm !== 'unsupported' && notifPerm !== 'denied' && (
+                <button
+                  type="button"
+                  disabled={notifBusy}
+                  onClick={handleToggleNotifications}
+                  className="px-4 py-2 rounded-xl bg-theme-primary hover:bg-theme-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-sm disabled:opacity-60"
+                >
+                  {notifBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Bell className="w-3.5 h-3.5" />
+                  )}
+                  <span>{notifBusy ? 'Enabling...' : 'Allow Notifications'}</span>
+                </button>
+              )}
+
+              {notifPerm === 'granted' && !pushSubscribed && (
+                <button
+                  type="button"
+                  disabled={notifBusy}
+                  onClick={handleToggleNotifications}
+                  className="px-3.5 py-2 rounded-xl bg-theme-primary hover:bg-theme-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-60"
+                >
+                  {notifBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Bell className="w-3.5 h-3.5" />
+                  )}
+                  <span>Enable Phone Push</span>
+                </button>
+              )}
+
+              {notifPerm === 'granted' && (
+                <button
+                  type="button"
+                  onClick={handleTestNotification}
+                  className="px-3 py-2 rounded-xl bg-theme-primary/15 hover:bg-theme-primary/25 text-xs font-medium text-theme-accent inline-flex items-center gap-1.5 transition"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>Test bell &amp; notification</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
